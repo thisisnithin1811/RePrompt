@@ -82,27 +82,39 @@ def set_clipboard(text: str) -> bool:
 
 # ---------------- synthetic keys ----------------
 # Keys RePrompt needs: chords ctrl+a / ctrl+c / ctrl+v and single keys Return / End.
+# Each builder turns a whole sequence (e.g. ["ctrl+a", "ctrl+c"]) into ONE command.
 YDO_CODES = {"ctrl": 29, "a": 30, "c": 46, "v": 47, "Return": 28, "End": 107}  # Linux input event codes
 
 
-def _xdotool(combo: str) -> list[str]:
-    return ["xdotool", "key", "--clearmodifiers", combo]
+def _xdotool(seq: list) -> list:
+    return ["xdotool", "key", "--clearmodifiers", "--delay", "50", *seq]
 
 
-def _wtype(combo: str) -> list[str]:
-    if "+" in combo:
-        mod, key = combo.split("+")
-        return ["wtype", "-M", mod, key, "-m", mod]
-    return ["wtype", "-k", combo]
+def _wtype(seq: list) -> list:
+    # wtype creates a new virtual keyboard per run; apps drop keys sent before they have loaded its keymap,
+    # so wait 120 ms first (measured on GTK: Enter arrived 0/3 times without the wait, 3/3 with it).
+    cmd = ["wtype", "-s", "120"]
+    for i, combo in enumerate(seq):
+        if i:
+            cmd += ["-s", "50"]
+        if "+" in combo:
+            mod, k = combo.split("+")
+            cmd += ["-M", mod, k, "-m", mod]
+        else:
+            cmd += ["-k", combo]
+    return cmd
 
 
-def _ydotool_new(combo: str) -> list[str]:  # ydotool 1.x: raw key codes, "code:1" press / "code:0" release
-    keys = [YDO_CODES[k] for k in combo.split("+")]
-    return ["ydotool", "key"] + [f"{k}:1" for k in keys] + [f"{k}:0" for k in reversed(keys)]
+def _ydotool_new(seq: list) -> list:  # ydotool 1.x: raw key codes, "code:1" press / "code:0" release
+    cmd = ["ydotool", "key", "-d", "40"]
+    for combo in seq:
+        keys = [YDO_CODES[k] for k in combo.split("+")]
+        cmd += [f"{k}:1" for k in keys] + [f"{k}:0" for k in reversed(keys)]
+    return cmd
 
 
-def _ydotool_old(combo: str) -> list[str]:  # ydotool 0.1.x (Debian/Ubuntu package): key names
-    return ["ydotool", "key", combo]
+def _ydotool_old(seq: list) -> list:  # ydotool 0.1.x (Debian/Ubuntu package): key names
+    return ["ydotool", "key", "--delay", "40", *seq]
 
 
 # The focused window is an X11 app running under Wayland (XWayland): set by job() from active_window().
@@ -133,13 +145,13 @@ def key_backends() -> list[tuple[str, object]]:
 _working: list = []
 
 
-def key(combo: str) -> None:
-    """Press a key or chord ("ctrl+a", "Return", "End") in the focused window."""
+def key(*seq: str) -> None:
+    """Press keys / chords in order in the focused window, e.g. key("ctrl+a", "ctrl+c") or key("Return")."""
     backends = _working or key_backends()
     if not backends:
         raise RuntimeError("No key tool found. Install xdotool (X11), or wtype / ydotool (Wayland). Run: reprompt doctor")
     for name, build in backends:
-        if _ok(build(combo)):
+        if _ok(build(list(seq))):
             if not _working:
                 _working.append((name, build))
                 if os.environ.get("REPROMPT_DEBUG"):

@@ -21,13 +21,13 @@ import reprompt_linux as rl  # noqa: E402
 
 
 class KeyCommandTests(unittest.TestCase):
-    def test_backends_build_right_commands(self):
-        self.assertEqual(x._xdotool("ctrl+a"), ["xdotool", "key", "--clearmodifiers", "ctrl+a"])
-        self.assertEqual(x._wtype("ctrl+v"), ["wtype", "-M", "ctrl", "v", "-m", "ctrl"])
-        self.assertEqual(x._wtype("Return"), ["wtype", "-k", "Return"])
-        self.assertEqual(x._ydotool_new("ctrl+c"), ["ydotool", "key", "29:1", "46:1", "46:0", "29:0"])
-        self.assertEqual(x._ydotool_new("End"), ["ydotool", "key", "107:1", "107:0"])
-        self.assertEqual(x._ydotool_old("ctrl+a"), ["ydotool", "key", "ctrl+a"])
+    def test_backends_build_one_command_per_sequence(self):
+        self.assertEqual(x._xdotool(["ctrl+a", "ctrl+c"]), ["xdotool", "key", "--clearmodifiers", "--delay", "50", "ctrl+a", "ctrl+c"])
+        self.assertEqual(x._wtype(["ctrl+a", "ctrl+v"]), ["wtype", "-s", "120", "-M", "ctrl", "a", "-m", "ctrl", "-s", "50", "-M", "ctrl", "v", "-m", "ctrl"])
+        self.assertEqual(x._wtype(["Return"]), ["wtype", "-s", "120", "-k", "Return"])
+        self.assertEqual(x._ydotool_new(["ctrl+c"]), ["ydotool", "key", "-d", "40", "29:1", "46:1", "46:0", "29:0"])
+        self.assertEqual(x._ydotool_new(["End", "Return"]), ["ydotool", "key", "-d", "40", "107:1", "107:0", "28:1", "28:0"])
+        self.assertEqual(x._ydotool_old(["ctrl+a"]), ["ydotool", "key", "--delay", "40", "ctrl+a"])
 
     def test_wayland_prefers_wtype_then_ydotool(self):
         env = {"XDG_SESSION_TYPE": "wayland", "WAYLAND_DISPLAY": "wayland-0"}
@@ -56,7 +56,7 @@ class KeyCommandTests(unittest.TestCase):
 
         def fake_ok(args, **_):
             calls.append(args[0])
-            return args[0] == "ydotool" and args[2] == "29:1"  # wtype fails (e.g. GNOME), ydotool 1.x works
+            return args[0] == "ydotool" and args[4] == "29:1"  # wtype fails (e.g. GNOME), ydotool 1.x works
         x._working.clear()
         env = {"XDG_SESSION_TYPE": "wayland"}
         with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(x, "have", lambda t: t in ("wtype", "ydotool")), \

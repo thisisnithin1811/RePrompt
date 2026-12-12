@@ -85,9 +85,7 @@ def copy_input() -> str | None:
     sentinel = f"⁣reprompt-{time.time_ns()}"
     x.set_clipboard(sentinel)
     time.sleep(0.03)
-    x.key("ctrl+a")
-    time.sleep(0.05)
-    x.key("ctrl+c")
+    x.key("ctrl+a", "ctrl+c")
     end = time.time() + 1.0
     while time.time() < end:
         got = x.get_clipboard()
@@ -101,9 +99,7 @@ def replace_text(text: str) -> None:
     if not x.set_clipboard(text):
         raise RuntimeError("could not write to the clipboard")
     time.sleep(0.05)
-    x.key("ctrl+a")
-    time.sleep(0.04)
-    x.key("ctrl+v")
+    x.key("ctrl+a", "ctrl+v")
     time.sleep(0.2)  # let the app read the paste (Electron apps paste asynchronously)
 
 
@@ -158,8 +154,7 @@ def job(action: str) -> int:
 
         if res["source"] == "skip":
             if action == "send" and x.focus(win):
-                x.key("End")
-                x.key("Return")
+                x.key("End", "Return")
             x.notify("Short message: sent as-is" if action == "send" else "Short message: nothing to enhance", "info", 1500)
             return 0
 
