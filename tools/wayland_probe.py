@@ -1,25 +1,29 @@
-"""Temporary CI probe for native Wayland (GTK zenity) + wtype."""
+"""Temporary CI probe: reliability of wtype variants on a native GTK (zenity) entry."""
 import os, subprocess, time
 E = {**os.environ, "GDK_BACKEND": "wayland"}
-def run(*a):
-    r = subprocess.run(a, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=5)
-    return f"rc={r.returncode} {r.stdout.decode(errors='replace').strip()[:200]}"
-def scenario(name, steps):
+def trial(steps):
+    subprocess.run(["wl-copy", "SENTINEL"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     z = subprocess.Popen(["zenity", "--entry", "--entry-text", "orig text"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=E)
-    time.sleep(2.5)
-    log = []
+    time.sleep(2.0)
     for s in steps:
-        if s[0] == "sleep": time.sleep(s[1]); continue
-        if s[0] == "wlcopy":
-            subprocess.run(["wl-copy", s[1]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); log.append("wl-copy"); continue
-        log.append(f"{' '.join(s)} -> {run(*s)}")
-        time.sleep(0.3)
-    try: out = z.communicate(timeout=4)[0].decode().strip()
-    except subprocess.TimeoutExpired: z.kill(); out = "(still open)"
-    print(f"== {name}: zenity={out!r}\n   " + "\n   ".join(log), flush=True)
-scenario("A type+Return", [["wtype", " more"], ["wtype", "-k", "Return"]])
-scenario("B ctrl+a (text) then X", [["wtype", "-M", "ctrl", "a", "-m", "ctrl"], ["wtype", "X"], ["wtype", "-k", "Return"]])
-scenario("C ctrl -k a then X", [["wtype", "-M", "ctrl", "-k", "a", "-m", "ctrl"], ["wtype", "X"], ["wtype", "-k", "Return"]])
-scenario("D ctrl+a ctrl+c, wl-paste", [["wtype", "-M", "ctrl", "a", "-m", "ctrl"], ["wtype", "-M", "ctrl", "c", "-m", "ctrl"], ["sleep", 0.5], ["wl-paste", "-n"], ["wtype", "-k", "Return"]])
-scenario("E wl-copy, ctrl+a, ctrl+v", [["wlcopy", "PASTED"], ["sleep", 0.3], ["wtype", "-M", "ctrl", "a", "-m", "ctrl"], ["wtype", "-M", "ctrl", "v", "-m", "ctrl"], ["sleep", 0.3], ["wtype", "-k", "Return"]])
-scenario("F ctrl+a with pause, ctrl+c", [["wtype", "-M", "ctrl", "-s", "100", "a", "-s", "100", "-m", "ctrl"], ["wtype", "-M", "ctrl", "-s", "100", "c", "-s", "100", "-m", "ctrl"], ["sleep", 0.5], ["wl-paste", "-n"], ["wtype", "-k", "Return"]])
+        subprocess.run(s, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5); time.sleep(0.25)
+    clip = subprocess.run(["wl-paste", "-n"], stdout=subprocess.PIPE).stdout.decode()
+    try: out = z.communicate(timeout=3)[0].decode().strip()
+    except subprocess.TimeoutExpired: z.kill(); z.wait(); out = None
+    return clip, out
+V = {
+  "R1 -k Return": [["wtype", "-k", "Return"]],
+  "R2 -s150 -k Return": [["wtype", "-s", "150", "-k", "Return"]],
+  "R3 -P/-p Return": [["wtype", "-P", "Return", "-s", "80", "-p", "Return"]],
+  "R4 -s150 -P/-p Return": [["wtype", "-s", "150", "-P", "Return", "-s", "80", "-p", "Return"]],
+}
+for name, steps in V.items():
+    res = [trial(steps)[1] is not None for _ in range(3)]
+    print(f"{name:26} enter worked {sum(res)}/3", flush=True)
+C = {
+  "C1 separate ctrl+a, ctrl+c": [["wtype", "-M", "ctrl", "a", "-m", "ctrl"], ["wtype", "-M", "ctrl", "c", "-m", "ctrl"]],
+  "C2 -s150 one call a c": [["wtype", "-s", "150", "-M", "ctrl", "a", "c", "-m", "ctrl"]],
+}
+for name, steps in C.items():
+    res = [trial(steps + [["wtype", "-s", "150", "-P", "Return", "-s", "80", "-p", "Return"]])[0] == "orig text" for _ in range(3)]
+    print(f"{name:26} copy worked {sum(res)}/3", flush=True)
