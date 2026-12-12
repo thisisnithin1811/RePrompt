@@ -59,7 +59,7 @@
   <li>Optional: under <i>Your context</i>, write a line about yourself (for example “Professor of computer science; I work on NLP and supervise student projects”). Every prompt is tailored to this.</li>
 </ol>
 
-<h2>Step 3 · Desktop app (Claude app, VS Code, any Windows app)</h2>
+<h2>Step 3 · Desktop app (Claude app, VS Code, any Windows or Linux app)</h2>
 <h3>Option A: RePrompt.exe (simplest)</h3>
 <ol>
   <li>Unzip <code>RePrompt-Desktop-Windows.zip</code> and double-click <b>RePrompt.exe</b>.</li>
@@ -73,6 +73,14 @@
   <li>Install Python 3.10 or newer from <b>python.org</b> and tick “Add python.exe to PATH”.</li>
   <li>Right-click <code>RePrompt-Desktop-Python.zip</code> → <b>Properties</b> → tick <b>Unblock</b> → OK. Then unzip it.</li>
   <li>Double-click <code>desktop\Start RePrompt.cmd</code>. The RePrompt window opens; set it up as in Option A. Closing the window keeps RePrompt running in the background.</li>
+</ol>
+
+<h3>Linux (Ubuntu, Fedora, Mint, Arch…)</h3>
+<ol>
+  <li>Download <code>RePrompt-Linux.tar.gz</code>, then in a terminal: <code>tar -xzf RePrompt-Linux.tar.gz &amp;&amp; cd RePrompt-Linux &amp;&amp; ./install.sh</code></li>
+  <li>The installer asks before installing a few small tools, then sets up the keyboard shortcuts (automatic on GNOME/Ubuntu, Cinnamon, MATE and XFCE) and opens the settings window. Choose <b>groq</b>, paste your key and click <b>Test connection</b>.</li>
+  <li>On Ubuntu's default Wayland session, the installer also offers to set up <code>ydotool</code> so RePrompt can type. Accept, then log out and back in once.</li>
+  <li><code>reprompt doctor</code> checks the setup, and <code>reprompt selftest</code> runs a live test in a test window.</li>
 </ol>
 
 <h2>How to use it</h2>
@@ -95,7 +103,7 @@
 <h2>Privacy</h2>
 <ul>
   <li>There is no RePrompt server. Your prompt goes directly from your computer to the AI provider you chose (for example Groq), using your key, and only when you press the hotkey or the ✦ button.</li>
-  <li>Your key, “About me”, learned memory and the last 40 prompts are stored only on your computer: in the browser's extension storage and in <code>%APPDATA%\RePrompt</code> for the desktop app. <b>Clear memory &amp; history</b> in settings deletes them.</li>
+  <li>Your key, “About me”, learned memory and the last 40 prompts are stored only on your computer: in the browser's extension storage and in <code>%APPDATA%\RePrompt</code> (Windows) or <code>~/.config/reprompt</code> (Linux) for the desktop app. <b>Clear memory &amp; history</b> in settings deletes them.</li>
   <li>The browser extension only runs on the AI chat sites listed in its manifest.</li>
 </ul>
 

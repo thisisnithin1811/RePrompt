@@ -12,19 +12,26 @@ sys.path.insert(0, str(D))
 import linuxapi as x  # noqa: E402
 
 ORIG = "write a python script to clean my csv data"
-z = subprocess.Popen(["zenity", "--entry", "--title", "native-wayland-check", "--entry-text", ORIG],
-                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env={**os.environ, "GDK_BACKEND": "wayland"})
-time.sleep(3)
-print("focused window:", x.active_window())
-r = subprocess.run([sys.executable, str(D / "reprompt_linux.py"), "send"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                   timeout=60, env={**os.environ, "REPROMPT_DEBUG": "1"})
-print("reprompt send:", r.stdout.decode("utf-8", "replace").strip())
-try:
-    out = z.communicate(timeout=10)[0].decode("utf-8", "replace").strip()
-except subprocess.TimeoutExpired:
-    z.kill()
-    out = "(zenity still open: Enter never arrived)"
-ok = out != ORIG and ORIG in out
-print("zenity returned:", out)
-print("NATIVE WAYLAND", "PASS" if ok else "FAIL")
-sys.exit(0 if ok else 1)
+
+
+def trial() -> bool:
+    z = subprocess.Popen(["zenity", "--entry", "--title", "native-wayland-check", "--entry-text", ORIG],
+                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env={**os.environ, "GDK_BACKEND": "wayland"})
+    time.sleep(2.5)
+    print("focused window:", x.active_window())
+    r = subprocess.run([sys.executable, str(D / "reprompt_linux.py"), "send"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                       timeout=60, env={**os.environ, "REPROMPT_DEBUG": "1"})
+    print("reprompt send:", r.stdout.decode("utf-8", "replace").strip())
+    try:
+        out = z.communicate(timeout=10)[0].decode("utf-8", "replace").strip()
+    except subprocess.TimeoutExpired:
+        z.kill()
+        z.wait()
+        out = "(zenity still open: Enter never arrived)"
+    print("zenity returned:", out)
+    return out != ORIG and ORIG in out
+
+
+results = [trial() for _ in range(3)]
+print(f"NATIVE WAYLAND {'PASS' if all(results) else 'FAIL'} ({sum(results)}/3)")
+sys.exit(0 if all(results) else 1)
