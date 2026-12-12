@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "user_template": "CONTEXT (background only; use what is relevant, never copy it all):\n{{CONTEXT}}\n\nPROMPT TO REWRITE:\n<<<\n{{PROMPT}}\n>>>",
+  "targets": {
+    "claude": "The prompt will be sent to Anthropic Claude (claude.ai). Claude follows instructions precisely and literally, so: (1) be explicit about exactly what you want, including scope and ambition (if the person wants a thorough or polished result, say so); (2) give the reason behind important constraints (e.g. 'keep it under 150 words because it will be read on mobile'), since Claude generalizes from the why; (3) for substantial tasks, separate parts with XML tags such as <context>, <task>, <requirements>, <output_format>, and refer to pasted material by its tag; (4) say what to do rather than only what not to do; (5) when long pasted material is involved, put the material first and the actual question/instructions after it; (6) describe the desired output style directly (prose vs bullet points, length). Use plain prose without tags for simple questions.",
+    "chatgpt": "The prompt will be sent to OpenAI ChatGPT. ChatGPT follows precise, non-contradictory instructions best, so: (1) open with the goal in one sentence; (2) for substantial tasks, use short Markdown sections (## Context, ## Task, ## Requirements, ## Output format) with bullet points; (3) make sure no two instructions conflict and state priorities if trade-offs exist; (4) state the desired length/verbosity and format explicitly (e.g. 'about 300 words', 'a table with columns X, Y', 'code only, no explanation'); (5) for coding, name the stack, versions and conventions to follow; (6) if the person wants a direct answer, say not to ask follow-up questions and to state assumptions instead. Use plain prose for simple questions.",
+    "claude-code": "The prompt will be sent to Claude Code, an AI coding agent that works inside the person's repository with access to the files and a terminal. So: (1) state the goal and the desired end state concretely; (2) name the files, functions, components, commands or error messages involved when the prompt or CONTEXT mentions them, and never invent paths or names; (3) state constraints: what must not change, conventions/patterns to follow, whether new dependencies are allowed; (4) give acceptance criteria and how to verify (which tests or commands to run, what behaviour to check); (5) for a non-trivial change, ask it to first read the relevant code and briefly state its plan, then implement; for a bug, include the symptoms/error and expected behaviour and ask for a root-cause fix, not a workaround; (6) do not prescribe implementation details the person did not ask for, and keep it compact: an agent prompt is instructions, not an essay. Use plain prose or short Markdown bullets; no XML needed.",
+    "gemini": "The prompt will be sent to Google Gemini. Lead with the task, then give context and constraints as clear bullet points, then the exact output format. Use Markdown headings for longer prompts.",
+    "perplexity": "The prompt will be sent to Perplexity, a search-backed assistant. Make the information need precise: entities, time range, geography, and which source types to prefer. Ask for cited sources and a concise synthesis. Keep it compact; long scaffolding hurts search.",
+    "generic": "The target model is unknown. Use clean Markdown: a one-sentence task, then short labeled sections (Context, Requirements, Output format) only when the task is substantial."
+  },
+  "reasoning_addendum": "The selected model is a reasoning/'thinking' model. Keep the prompt focused on the goal, the full context, constraints, and success criteria. Do NOT add 'think step by step' or prescribe a reasoning procedure; it reasons on its own and over-prescription hurts. Do specify the exact final output format and say to keep the final answer concise unless detail is needed.",
+  "modes": {
+    "light": "LIGHT: make minimal edits. Clarify the task, fill obvious gaps, and specify the output format in at most one or two added sentences. Keep it close to the original length.",
+    "balanced": "BALANCED: add the context, constraints and output format that clearly improve the answer. Use structure only for substantial tasks.",
+    "detailed": "DETAILED: produce a thorough, fully specified prompt: role, context, task breakdown, requirements, edge cases, output format, and quality criteria. Every line must still add information."
+  },
+  "intents": [
+    {
+      "id": "coding",
+      "patterns": [
+        "\\b(code|function|bug|error|exception|stack ?trace|debug|refactor|api|endpoint|regex|sql|query|python|javascript|typescript|java|c\\+\\+|rust|golang|react|node|django|flask|docker|kubernetes|script|compile|class|algorithm|implement|unit test|git)\\b",
+        "```"
+      ],
+      "guide": "Coding: specify language/framework and versions if known from CONTEXT, the runtime environment, inputs/outputs, edge cases, error handling, and performance constraints. Ask for complete runnable code (not fragments), a brief explanation of key decisions, and tests or a usage example when appropriate. For bugs: include the observed vs expected behaviour and ask for the root cause before the fix."
+    },
+    {
+      "id": "writing",
+      "patterns": [
+        "\\b(write|draft|rewrite|essay|email|mail|letter|blog|post|article|caption|tweet|linkedin|cover letter|resume|cv|story|poem|script|speech|copy|tagline|bio|proposal|statement of purpose|sop)\\b"
+      ],
+      "guide": "Writing: specify audience, purpose, tone, length, format/platform, key points to include, and what to avoid. Ask for natural, specific, non-generic language (no clichés or filler)."
+    },
+    {
+      "id": "analysis",
+      "patterns": [
+        "\\b(analy[sz]e|analysis|compare|comparison|evaluate|pros and cons|trade-?offs?|review|assess|critique|data|dataset|csv|metrics|kpi|trend|insights?)\\b"
+      ],
+      "guide": "Analysis: define the question being answered, the criteria/dimensions to evaluate, and the evidence to use. Ask for a clear conclusion or recommendation first, then supporting reasoning, with a table if comparing options, and an explicit note of uncertainties or assumptions."
+    },
+    {
+      "id": "learning",
+      "patterns": [
+        "\\b(explain|what is|what are|how does|how do|why does|why is|teach|understand|eli5|intuition|difference between|meaning of|learn)\\b"
+      ],
+      "guide": "Explanation: set the learner's level (infer from CONTEXT; otherwise assume an intelligent non-expert), ask for intuition first, then precise detail, a concrete example or analogy, and common misconceptions. Keep it as long as needed, not longer."
+    },
+    {
+      "id": "research",
+      "patterns": [
+        "\\b(research|papers?|literature|sources?|citations?|studies|survey|latest|state of the art|sota|find|look up|news|statistics)\\b"
+      ],
+      "guide": "Research: make the information need precise (scope, time range, domain), ask to distinguish established facts from uncertain claims, to cite sources where possible, and to not fabricate references."
+    },
+    {
+      "id": "math",
+      "patterns": [
+        "\\b(solve|equation|integral|derivative|proof|prove|probability|calculate|compute|matrix|theorem|statistics problem)\\b",
+        "[0-9]+\\s*[\\+\\-\\*/\\^=]\\s*[0-9a-z]"
+      ],
+      "guide": "Math/quantitative: state the problem precisely with all givens, ask for a worked solution with the final answer clearly marked, and a quick verification of the result."
+    },
+    {
+      "id": "planning",
+      "patterns": [
+        "\\b(plan|roadmap|strategy|schedule|itinerary|steps to|how to|how can i|guide|checklist|timeline|roadmap|prepare for|study plan)\\b"
+      ],
+      "guide": "Planning: capture the goal, constraints (time, budget, skill level, resources), and the desired granularity. Ask for an actionable, ordered plan with concrete steps, priorities, and milestones."
+    },
+    {
+      "id": "brainstorm",
+      "patterns": [
+        "\\b(ideas?|brainstorm|suggest|suggestions|names for|creative|options for|alternatives)\\b"
+      ],
+      "guide": "Brainstorming: specify how many ideas, the constraints and selection criteria, and ask for diverse (not variations of one idea) options with a one-line rationale each, plus a top pick."
+    },
+    {
+      "id": "image",
+      "patterns": [
+        "\\b(image|picture|photo|illustration|logo|midjourney|dall-?e|stable diffusion|render|draw|generate an image|art style)\\b"
+      ],
+      "guide": "Image generation: describe subject, composition, setting, lighting, style/medium, color palette, mood, camera/lens if photographic, and aspect ratio. Use concrete visual language."
+    }
+  ],
+  "default_intent_guide": "General: clarify the task, add the context that matters, and specify the output format.",
+  "trivial_patterns": [
+    "^(hi|hello|hey|thanks|thank you|ok|okay|yes|no|yep|nope|cool|great|nice|continue|go on|sure|done|good|perfect|got it)[.!? ]*$"
+  ],
+  "memory_system": "You maintain a compact memory profile of a user, built from the prompts they send to AI assistants, so future prompts can be enriched with relevant context. Output ONLY the updated profile as short bullet points (max 12 bullets, max ~180 words total). Keep durable, useful facts: role/profession, domain, ongoing projects and their goals, tech stack/tools, skill level, preferred languages, writing/format preferences, recurring constraints. Drop one-off details, sensitive data (passwords, keys, personal IDs, health/financial specifics), and anything contradicted by newer prompts. If nothing new is learned, return the existing profile unchanged.",
+  "memory_user_template": "EXISTING PROFILE:\n{{MEMORY}}\n\nRECENT PROMPTS (newest last):\n{{PROMPTS}}\n\nReturn the updated profile."
+}

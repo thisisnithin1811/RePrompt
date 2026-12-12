@@ -1,0 +1,34 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Extension unit tests
+        working-directory: extension
+        run: node --test tests/core.test.mjs
+
+      - name: JS / Python prompt parity
+        run: python tools/check_parity.py
+
+      - name: Desktop app tests
+        run: python -m unittest discover -s desktop/tests -v
+
+      - name: Benchmark smoke test (offline mock models)
+        working-directory: research
+        run: |
+          python run_benchmark.py --enhancer mock:x --target mock:x --judge mock:x --rubric --limit 8 --out results/ci
+          python report.py results/ci

@@ -1,0 +1,40 @@
+{"id": "p001", "category": "coding", "prompt": "write a python script to clean my csv data"}
+{"id": "p002", "category": "coding", "prompt": "my react app is slow how to fix"}
+{"id": "p003", "category": "coding", "prompt": "sql query to get top customers"}
+{"id": "p004", "category": "coding", "prompt": "why is my docker container exiting immediately"}
+{"id": "p005", "category": "coding", "prompt": "make a function to check if a string is a palindrome"}
+{"id": "p006", "category": "coding", "prompt": "convert this to async\n\n```python\nimport requests\n\ndef fetch_all(urls):\n    out = []\n    for u in urls:\n        out.append(requests.get(u).json())\n    return out\n```"}
+{"id": "p007", "category": "coding", "prompt": "help me write a training loop", "profile": "I am an MS research student in NLP. I use PyTorch 2 and HuggingFace transformers, train on a single A100, and log with wandb."}
+{"id": "p008", "category": "coding", "prompt": "set up auth for my app", "profile": "I'm building a SaaS with Next.js 14 (App Router), Supabase and Tailwind; solo developer, shipping an MVP."}
+{"id": "p009", "category": "writing", "prompt": "write an email to my professor asking for extension"}
+{"id": "p010", "category": "writing", "prompt": "linkedin post about my internship"}
+{"id": "p011", "category": "writing", "prompt": "write a cover letter for a data analyst job"}
+{"id": "p012", "category": "writing", "prompt": "product description for a water bottle"}
+{"id": "p013", "category": "writing", "prompt": "write the abstract", "profile": "I'm a PhD student writing an ACL paper on a retrieval-augmented method that reduces hallucination in multilingual QA for Indian languages; we get +6.2 F1 over the best baseline on 5 languages."}
+{"id": "p014", "category": "writing", "prompt": "reply to this customer who is angry their order is late"}
+{"id": "p015", "category": "learning", "prompt": "explain transformers"}
+{"id": "p016", "category": "learning", "prompt": "what is the difference between tcp and udp"}
+{"id": "p017", "category": "learning", "prompt": "how does compound interest work"}
+{"id": "p018", "category": "learning", "prompt": "explain backprop", "profile": "Undergraduate 2nd-year CS student, comfortable with basic calculus but new to ML."}
+{"id": "p019", "category": "learning", "prompt": "what is a p value"}
+{"id": "p020", "category": "analysis", "prompt": "compare aws vs gcp"}
+{"id": "p021", "category": "analysis", "prompt": "should i use postgres or mongodb"}
+{"id": "p022", "category": "analysis", "prompt": "pros and cons of remote work for startups"}
+{"id": "p023", "category": "analysis", "prompt": "analyze our churn", "profile": "I run growth at a B2B SaaS (project-management tool, ~2,000 paying teams, monthly plans). Churn went from 3% to 5.5% monthly in the last quarter after a price increase."}
+{"id": "p024", "category": "planning", "prompt": "make a study plan for gate exam"}
+{"id": "p025", "category": "planning", "prompt": "plan a 5 day trip to japan"}
+{"id": "p026", "category": "planning", "prompt": "how to start a youtube channel"}
+{"id": "p027", "category": "planning", "prompt": "roadmap to learn machine learning"}
+{"id": "p028", "category": "planning", "prompt": "prepare me for interviews", "profile": "Final-year B.Tech CSE student in India targeting SDE roles at product companies; 6 weeks left; decent at DSA in C++, weak at system design."}
+{"id": "p029", "category": "brainstorm", "prompt": "names for my bakery"}
+{"id": "p030", "category": "brainstorm", "prompt": "startup ideas in edtech"}
+{"id": "p031", "category": "brainstorm", "prompt": "birthday gift ideas for my dad"}
+{"id": "p032", "category": "brainstorm", "prompt": "research ideas", "profile": "I'm an MS student in a university speech lab; interested in low-resource ASR for Telugu and code-switching."}
+{"id": "p033", "category": "research", "prompt": "latest advances in battery technology"}
+{"id": "p034", "category": "research", "prompt": "is intermittent fasting healthy"}
+{"id": "p035", "category": "research", "prompt": "effects of social media on teenagers"}
+{"id": "p036", "category": "math", "prompt": "solve x^2 - 5x + 6 = 0"}
+{"id": "p037", "category": "math", "prompt": "probability of getting at least one six in 4 dice rolls"}
+{"id": "p038", "category": "math", "prompt": "what is the derivative of x^x"}
+{"id": "p039", "category": "general", "prompt": "tips for better sleep"}
+{"id": "p040", "category": "general", "prompt": "how to negotiate salary"}

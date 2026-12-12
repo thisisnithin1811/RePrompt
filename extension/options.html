@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>RePrompt Settings</title>
+  <link rel="stylesheet" href="ui.css" />
+  <style>
+    main { max-width: 860px; margin: 0 auto; padding: 28px 20px 60px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+    .keys td { padding: 4px 12px 4px 0; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="brand" style="margin-bottom:18px">
+    <div class="logo">✦</div>
+    <div><h1 style="font-size:22px;margin:0">RePrompt</h1><div class="muted">Write the prompt you have. Send the prompt you need.</div></div>
+  </div>
+
+  <div class="card">
+    <h2>1 · AI engine</h2>
+    <div class="muted">RePrompt calls a fast model with <b>your own key</b>. Your prompts go directly from your browser to that provider and nowhere else. <b>Groq</b> is the fastest (about 0.5–1.5 s) and has a free tier.</div>
+    <div class="grid">
+      <div>
+        <label for="provider">Provider</label>
+        <select id="provider"></select>
+      </div>
+      <div>
+        <label for="model">Model <a href="#" id="loadModels" class="muted">(↻ load available)</a></label>
+        <input id="model" type="text" list="modelList" autocomplete="off" />
+        <datalist id="modelList"></datalist>
+        <div id="modelHint" class="muted"></div>
+      </div>
+    </div>
+    <label for="apiKey">API key <a id="keyLink" target="_blank" class="muted">(get one)</a></label>
+    <input id="apiKey" type="password" placeholder="Paste your API key" autocomplete="off" />
+    <details style="margin-top:8px"><summary class="muted">Advanced</summary>
+      <label for="baseUrl">Custom base URL (optional)</label>
+      <input id="baseUrl" type="text" placeholder="Leave empty for default" />
+      <label for="timeoutMs">Timeout before offline fallback (ms)</label>
+      <input id="timeoutMs" type="number" min="1500" step="500" />
+    </details>
+    <div class="row" style="margin-top:12px">
+      <button id="test" class="primary">Test connection</button>
+      <span id="testResult" class="muted"></span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>2 · Behaviour</h2>
+      <label>Enhancement level</label>
+      <div class="seg" id="mode">
+        <button data-v="light">Light</button><button data-v="balanced">Balanced</button><button data-v="detailed">Detailed</button>
+      </div>
+      <div style="margin-top:12px">
+        <label class="toggle">Ctrl+Alt+Enter also sends <input type="checkbox" id="autoSend" /></label>
+        <label class="toggle">Show ✦ Enhance button <input type="checkbox" id="showButton" /></label>
+        <label class="toggle">Use on-screen conversation as context <input type="checkbox" id="usePageContext" /></label>
+        <label class="toggle">Use my profile &amp; memory <input type="checkbox" id="useMemory" /></label>
+        <label class="toggle">Learn from my prompts automatically <input type="checkbox" id="learnMemory" /></label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Shortcuts</h2>
+      <table class="keys">
+        <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Enter</kbd></td><td>Enhance and send</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd></td><td>Enhance only (review first)</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Z</kbd></td><td>Undo, restore original</td></tr>
+        <tr><td>Click ✦</td><td>Enhance · <kbd>Shift</kbd>+click to send</td></tr>
+        <tr><td><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd></td><td>Open popup</td></tr>
+      </table>
+      <p class="muted">Works on ChatGPT, Claude, Gemini, AI Studio, Perplexity, DeepSeek, Grok, Copilot, Mistral, Poe, HuggingChat, Qwen and Meta AI.</p>
+      <label for="disabledSites">Disabled sites (one hostname per line)</label>
+      <textarea id="disabledSites" style="min-height:50px"></textarea>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3 · Your context</h2>
+    <div class="muted">This is what makes RePrompt understand <i>your</i> work. It is stored only in this browser.</div>
+    <label for="aboutMe">About me (written by you)</label>
+    <textarea id="aboutMe" placeholder="e.g. I'm a grad student working on NLP research (PyTorch, HuggingFace). I prefer concise answers with code examples. I write papers in LaTeX."></textarea>
+    <label for="memory">Learned memory <span class="muted" id="memAge"></span></label>
+    <textarea id="memory" placeholder="RePrompt builds this automatically from your prompts every few uses. You can edit it."></textarea>
+    <div class="row" style="margin-top:8px">
+      <button id="refreshMem">Update memory now</button>
+      <button id="clearMem">Clear memory &amp; history</button>
+      <span id="memResult" class="muted"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Playground: try before/after</h2>
+    <div class="row">
+      <select id="pgTarget" style="width:auto">
+        <option value="claude.ai">Claude</option><option value="claude.ai|Extended thinking">Claude (extended thinking)</option>
+        <option value="chatgpt.com">ChatGPT</option><option value="chatgpt.com|Thinking">ChatGPT (Thinking / o-series)</option>
+        <option value="gemini.google.com">Gemini</option><option value="www.perplexity.ai">Perplexity</option>
+        <option value="playground">Generic</option>
+      </select>
+      <span class="muted">Target style</span>
+    </div>
+    <textarea id="pgIn" style="margin-top:8px" placeholder="e.g. write a python script to clean my csv data">write a python script to clean my csv data</textarea>
+    <div class="row" style="margin:8px 0"><button id="pgGo" class="primary">✦ Enhance</button><span id="pgMeta" class="muted"></span></div>
+    <pre class="out" id="pgOut">The enhanced prompt will appear here.</pre>
+  </div>
+
+  <div class="card">
+    <h2>Recent enhancements</h2>
+    <div id="history" class="muted">None yet.</div>
+  </div>
+  <div class="muted" id="saved" style="position:fixed;right:18px;bottom:14px"></div>
+</main>
+<script type="module" src="options.js"></script>
+</body>
+</html>

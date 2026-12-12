@@ -1,0 +1,50 @@
+name: Build release downloads
+
+# Publishing a GitHub Release (e.g. tag v1.0.1) builds RePrompt.exe and the zips on a clean
+# Windows machine and attaches them to that release.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to (re)build assets for"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run tests first
+        run: |
+          cd extension; node --test tests/core.test.mjs; cd ..
+          python tools/check_parity.py
+          python -m unittest discover -s desktop/tests
+
+      - name: Build RePrompt.exe
+        run: |
+          python -m pip install --quiet pyinstaller
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name RePrompt `
+            --icon desktop/reprompt.ico --paths research --paths desktop `
+            --add-data "extension/prompts;extension/prompts" --add-data "desktop/reprompt.ico;desktop" `
+            --distpath dist desktop/reprompt_desktop.py
+
+      - name: Package zips
+        run: python tools/package.py
+
+      - name: Attach downloads to the release
+        run: gh release upload "$env:TAG" release/RePrompt-Extension.zip release/RePrompt-Desktop-Windows.zip release/RePrompt-Desktop-Python.zip release/RePrompt-Source.zip release/RePrompt-Guide.html --clobber

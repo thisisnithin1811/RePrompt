@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RePrompt: Install &amp; Use Guide</title>
+<style>
+  :root { --ink:#1d1b2e; --muted:#5f5b73; --line:#e6e3f0; --brand:#6d5dfc; --bg:#f7f6fb; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 22px 80px; }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  h2 { font-size: 21px; margin: 40px 0 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 16px; margin: 22px 0 6px; }
+  .lead { color: var(--muted); font-size: 17px; margin: 0 0 18px; }
+  .logo { display:inline-grid; place-items:center; width:40px; height:40px; border-radius:11px; background:linear-gradient(135deg,#6d5dfc,#b44cf0); color:#fff; font-size:22px; vertical-align:middle; margin-right:10px; }
+  ol, ul { padding-left: 22px; } li { margin: 5px 0; }
+  kbd { font: 600 13px ui-monospace, Consolas, monospace; padding: 2px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: #fff; white-space: nowrap; }
+  code { font: 14px ui-monospace, Consolas, monospace; background: #eeecf6; padding: 1px 5px; border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 15px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .note { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
+  .warn { border-left-color: #d97706; }
+  .example { display:grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .example div { background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px 12px; font-size:14px; white-space:pre-wrap; }
+  .example b { display:block; color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.5px; margin-bottom:4px; }
+  @media (max-width: 640px) { .example { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<h1><span class="logo">✦</span>RePrompt</h1>
+<p class="lead">Turns a rough prompt into a clear, well-specified one in about 1–2 seconds, right where you type it: ChatGPT, Claude, Gemini, Perplexity, the Claude desktop app, and Claude Code in VS Code. Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Enter</kbd> instead of <kbd>Enter</kbd>.</p>
+
+<div class="example">
+  <div><b>You type</b>write a python script to clean my csv data</div>
+  <div><b>RePrompt sends (illustrative example)</b>Write a Python 3 script that cleans a CSV file: remove duplicate rows, handle missing values, normalise column names and data types, and trim whitespace. Make it runnable from the command line with the input and output paths as arguments. Include brief comments, handle errors for malformed rows, and show an example run. If anything about my data is ambiguous, state your assumptions.</div>
+</div>
+<p style="color:var(--muted);font-size:14px">The exact output varies with the AI model and the target app. RePrompt adapts its style to Claude, ChatGPT and Claude Code, and to your own context.</p>
+
+<p class="note"><b>Downloads:</b> github.com/thisisnithin1811/RePrompt/releases/latest. Every file named below is there.</p>
+
+<h2>Step 1 · Get a free API key (2 minutes)</h2>
+<p>RePrompt uses a fast AI model with <b>your own key</b>. A ChatGPT or Claude subscription does not include one.</p>
+<ol>
+  <li>Open <b>console.groq.com/keys</b>, sign in with Google, and click <b>Create API Key</b>. The free tier is enough.</li>
+  <li>Copy the key, which starts with <code>gsk_</code>. You will paste it in the settings below.</li>
+</ol>
+<p style="font-size:14px;color:var(--muted)">Google Gemini, OpenAI, Anthropic, OpenRouter, and a local Ollama model also work.</p>
+
+<h2>Step 2 · Browser extension (ChatGPT, Claude.ai, Gemini…)</h2>
+<ol>
+  <li>Unzip <code>RePrompt-Extension.zip</code> to a permanent folder, for example <code>Documents\RePrompt-Extension</code>. Don't delete this folder later.</li>
+  <li>Open <code>chrome://extensions</code> (Chrome) or <code>edge://extensions</code> (Edge).</li>
+  <li>Turn on <b>Developer mode</b> (a toggle at the top right in Chrome, or on the left in Edge).</li>
+  <li>Click <b>Load unpacked</b> and select the unzipped <code>RePrompt-Extension</code> folder.</li>
+  <li>The settings page opens. Choose <b>Groq</b>, paste your key, and click <b>Test connection</b>. It should show “Connected”.</li>
+  <li>Optional: under <i>Your context</i>, write a line about yourself (for example “Professor of computer science; I work on NLP and supervise student projects”). Every prompt is tailored to this.</li>
+</ol>
+
+<h2>Step 3 · Desktop app (Claude app, VS Code, any Windows app)</h2>
+<h3>Option A: RePrompt.exe (simplest)</h3>
+<ol>
+  <li>Unzip <code>RePrompt-Desktop-Windows.zip</code> and double-click <b>RePrompt.exe</b>.</li>
+  <li>If Windows shows “Windows protected your PC”, click <b>More info → Run anyway</b>. The app is new and not yet code-signed.</li>
+  <li>The RePrompt window opens. Choose <b>groq</b>, paste your key, click <b>Test connection</b>, and tick <b>Start with Windows</b>.</li>
+  <li>Close the window when you're done. RePrompt <b>keeps running in the background</b> (green “Running” line). Open it again at any time to bring the window back, or press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>.</li>
+</ol>
+<div class="note warn"><b>If Windows says “Smart App Control blocked this app”</b> (or the .exe doesn't start at all), your PC has Smart App Control on. It blocks all unsigned apps and there is no “Run anyway”. Use Option B instead.</div>
+<h3>Option B: Python version (works everywhere)</h3>
+<ol>
+  <li>Install Python 3.10 or newer from <b>python.org</b> and tick “Add python.exe to PATH”.</li>
+  <li>Right-click <code>RePrompt-Desktop-Python.zip</code> → <b>Properties</b> → tick <b>Unblock</b> → OK. Then unzip it.</li>
+  <li>Double-click <code>desktop\Start RePrompt.cmd</code>. The RePrompt window opens; set it up as in Option A. Closing the window keeps RePrompt running in the background.</li>
+</ol>
+
+<h2>How to use it</h2>
+<table>
+  <tr><th>Keys</th><th>What happens</th></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Enter</kbd></td><td>Enhance the prompt you typed and send it</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd></td><td>Enhance only, so you can read or edit it before sending</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Z</kbd></td><td>Undo: bring back your original prompt</td></tr>
+  <tr><td>✦ Enhance button</td><td>In the browser, appears above the chat box (<kbd>Shift</kbd>+click to also send)</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> / <kbd>Q</kbd></td><td>Desktop app: open settings / quit</td></tr>
+</table>
+<ul>
+  <li><b>It adapts to where you are.</b> Claude gets XML-structured prompts, ChatGPT gets Markdown sections, Claude Code in VS Code gets coding-agent instructions (goal, files, constraints, how to verify), and “Thinking” models get goal-focused prompts without step-by-step scaffolding.</li>
+  <li><b>It learns your context.</b> It uses your “About me” line, a short profile it builds from your prompts (you can view, edit or clear it in settings), and the conversation on screen.</li>
+  <li><b>Code and pasted text are never changed.</b> They are kept exactly as you pasted them.</li>
+  <li><b>It skips short replies</b> such as “thanks” or “ok”, which are sent unchanged.</li>
+</ul>
+<div class="note">Desktop app tip for VS Code: click into the <b>Claude prompt box</b> first. If the code editor has focus, RePrompt notices it is a whole file and does nothing.</div>
+
+<h2>Privacy</h2>
+<ul>
+  <li>There is no RePrompt server. Your prompt goes directly from your computer to the AI provider you chose (for example Groq), using your key, and only when you press the hotkey or the ✦ button.</li>
+  <li>Your key, “About me”, learned memory and the last 40 prompts are stored only on your computer: in the browser's extension storage and in <code>%APPDATA%\RePrompt</code> for the desktop app. <b>Clear memory &amp; history</b> in settings deletes them.</li>
+  <li>The browser extension only runs on the AI chat sites listed in its manifest.</li>
+</ul>
+
+<h2>Troubleshooting</h2>
+<table>
+  <tr><th>Problem</th><th>Fix</th></tr>
+  <tr><td>“Offline boost applied”</td><td>No key is set or the provider was unreachable. RePrompt added basic structure without AI. Check the key with <b>Test connection</b>.</td></tr>
+  <tr><td>“Model … does not exist”</td><td>The provider retired the model. Click <b>Test connection</b> and RePrompt switches to a current model automatically.</td></tr>
+  <tr><td>Nothing happens in the browser</td><td>Reload the chat page once after installing. Click inside the chat box before pressing the keys.</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd> types special characters</td><td>Some keyboard layouts use <kbd>Ctrl</kbd>+<kbd>Alt</kbd> as AltGr. Use the ✦ button instead.</td></tr>
+  <tr><td>Desktop app: “hotkeys are used by another app”</td><td>Another program already uses the same shortcut. Close it, or use the browser extension.</td></tr>
+  <tr><td>Desktop app does nothing in a terminal</td><td>Terminals aren't supported. Use the Claude panel in VS Code or the Claude desktop app.</td></tr>
+</table>
+
+<p style="margin-top:40px;color:var(--muted);font-size:14px">RePrompt v1.0.0 · Research prototype. A benchmark that compares the same model with and without RePrompt is included in the source package (<code>research/</code>).</p>
+</main>
+</body>
+</html>
