@@ -258,7 +258,10 @@
     'keydown',
     (e) => {
       if (!e.ctrlKey || !e.altKey || !siteEnabled()) return;
-      const action = { Enter: () => run({ send: settings.autoSend !== false }), KeyE: () => run({ send: false }), KeyZ: revert }[e.code];
+      // e.code is layout independent; keyCode is the fallback when a tool injects keys without a scan code (code === '')
+      const code = e.code && e.code !== 'Unidentified' ? e.code : { 13: 'Enter', 69: 'KeyE', 90: 'KeyZ' }[e.keyCode];
+      const action = { Enter: () => run({ send: settings.autoSend !== false }), NumpadEnter: () => run({ send: settings.autoSend !== false }),
+        KeyE: () => run({ send: false }), KeyZ: revert }[code];
       if (!action) return;
       e.preventDefault();
       e.stopImmediatePropagation();

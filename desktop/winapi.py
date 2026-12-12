@@ -127,9 +127,16 @@ def clipboard_seq() -> int:
 
 
 # ---------------- keyboard ----------------
+# Keys whose scan code has the E0 prefix (End, Home, arrows, Insert, Delete, PgUp/PgDn, right Ctrl/Alt).
+EXTENDED = {0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E, 0xA3, 0xA5}
+
+
 def _key(vk: int, up: bool = False) -> INPUT:
+    # Send the hardware scan code too, like a real keyboard: browsers derive KeyboardEvent.code from it,
+    # and with wScan=0 the browser extension saw code "" and ignored the hotkey handed over by the PC app.
+    flags = (KEYEVENTF_KEYUP if up else 0) | (0x0001 if vk in EXTENDED else 0)  # KEYEVENTF_EXTENDEDKEY
     i = INPUT(type=INPUT_KEYBOARD)
-    i.u.ki = KEYBDINPUT(wVk=vk, wScan=0, dwFlags=KEYEVENTF_KEYUP if up else 0, time=0, dwExtraInfo=0)
+    i.u.ki = KEYBDINPUT(wVk=vk, wScan=user32.MapVirtualKeyW(vk, 0) & 0xFF, dwFlags=flags, time=0, dwExtraInfo=0)
     return i
 
 
