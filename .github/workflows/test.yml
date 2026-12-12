@@ -80,7 +80,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q sway xwayland wtype wl-clipboard python3-tk xdotool zenity
-      - name: Live end-to-end on Wayland: XWayland app (Tk) and native Wayland app (GTK zenity)
+      - name: "Live end-to-end on Wayland: XWayland app (Tk) and native Wayland app (GTK zenity)"
         run: |
           export XDG_RUNTIME_DIR=/tmp/xdg REPROMPT_HOME=/tmp/rp-home REPROMPT_NO_NOTIFY=1
           export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=sway
