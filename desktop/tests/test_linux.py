@@ -141,6 +141,21 @@ class LiveX11Tests(unittest.TestCase):
         self.assertTrue(x.set_clipboard(text))
         self.assertEqual(x.get_clipboard(), text)
 
+    def test_settings_window_opens(self):
+        """`reprompt settings` builds its window and keeps running (no traceback)."""
+        env = {**os.environ, "REPROMPT_HOME": tempfile.mkdtemp(prefix="reprompt_settings_")}
+        proc = subprocess.Popen([sys.executable, str(DESKTOP / "reprompt_linux.py"), "settings"], env=env,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        try:
+            out, _ = proc.communicate(timeout=4)
+            self.fail(f"settings exited early ({proc.returncode}):\n{out.decode('utf-8', 'replace')}")
+        except subprocess.TimeoutExpired:
+            found = subprocess.run(["xdotool", "search", "--name", rl.SETTINGS_TITLE], stdout=subprocess.PIPE).stdout.split()
+            self.assertTrue(found, "settings window not found on the display")
+        finally:
+            proc.kill()
+            proc.wait()
+
     def test_selftest_end_to_end(self):
         """The real hotkey commands, as separate processes, against a real Tk text box: enhance, undo, send."""
         home = tempfile.mkdtemp(prefix="reprompt_selftest_")
