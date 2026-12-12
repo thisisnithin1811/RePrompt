@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -150,8 +151,15 @@ class LiveX11Tests(unittest.TestCase):
             out, _ = proc.communicate(timeout=4)
             self.fail(f"settings exited early ({proc.returncode}):\n{out.decode('utf-8', 'replace')}")
         except subprocess.TimeoutExpired:
-            found = subprocess.run(["xdotool", "search", "--name", rl.SETTINGS_TITLE], stdout=subprocess.PIPE).stdout.split()
-            self.assertTrue(found, "settings window not found on the display")
+            found = []
+            for _ in range(20):  # the window maps shortly after start
+                found = subprocess.run(["xdotool", "search", "--name", rl.SETTINGS_PATTERN], stdout=subprocess.PIPE).stdout.split()
+                if found:
+                    break
+                time.sleep(0.25)
+            names = subprocess.run(["bash", "-c", "for w in $(xdotool search --name .); do xdotool getwindowname $w; done"],
+                                   stdout=subprocess.PIPE).stdout.decode("utf-8", "replace")
+            self.assertTrue(found, f"settings window not found; windows on the display:\n{names}")
         finally:
             proc.kill()
             proc.wait()

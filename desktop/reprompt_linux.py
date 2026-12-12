@@ -37,6 +37,7 @@ DATA_DIR = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
 BIN_PATH = Path.home() / ".local/bin/reprompt"
 DESKTOP_FILE = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "applications/reprompt.desktop"
 SETTINGS_TITLE = "RePrompt · Settings"
+SETTINGS_PATTERN = "^RePrompt .* Settings$"  # xdotool regex; ASCII only (xdotool does not match the "·")
 ORIGINAL = "write a python script to clean my csv data"  # self-test prompt
 
 
@@ -341,7 +342,7 @@ def shortcuts_installed() -> bool:
 def settings() -> int:
     lock = Lock("settings")
     if not lock.ok:  # already open: bring it to the front
-        x._ok(["xdotool", "search", "--name", SETTINGS_TITLE, "windowactivate"])
+        x._ok(["xdotool", "search", "--name", SETTINGS_PATTERN, "windowactivate"])
         return 0
     import tkinter as tk
     from tkinter import ttk
