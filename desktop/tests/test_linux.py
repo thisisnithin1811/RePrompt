@@ -37,6 +37,20 @@ class KeyCommandTests(unittest.TestCase):
                 mock.patch.object(x, "have", lambda t: t == "xdotool"):
             self.assertEqual([n for n, _ in x.key_backends()], ["xdotool"])
 
+    def test_xwayland_window_avoids_wtype(self):
+        have = lambda t: t in ("wtype", "ydotool", "xdotool")  # noqa: E731
+        env = {"XDG_SESSION_TYPE": "wayland", "DISPLAY": ":0", "XDG_CURRENT_DESKTOP": "sway"}
+        try:
+            with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(x, "have", have):
+                x.target_xwayland = True
+                self.assertEqual([n for n, _ in x.key_backends()], ["xdotool", "ydotool", "ydotool-0.1", "wtype"])
+                os.environ["XDG_CURRENT_DESKTOP"] = "ubuntu:GNOME"
+                self.assertEqual([n for n, _ in x.key_backends()], ["ydotool", "ydotool-0.1", "xdotool", "wtype"])
+                x.target_xwayland = False
+                self.assertEqual([n for n, _ in x.key_backends()][0], "wtype")
+        finally:
+            x.target_xwayland = False
+
     def test_key_falls_back_and_remembers_working_backend(self):
         calls = []
 

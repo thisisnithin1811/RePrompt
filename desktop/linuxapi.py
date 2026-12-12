@@ -105,16 +105,23 @@ def _ydotool_old(combo: str) -> list[str]:  # ydotool 0.1.x (Debian/Ubuntu packa
     return ["ydotool", "key", combo]
 
 
+# The focused window is an X11 app running under Wayland (XWayland): set by job() from active_window().
+target_xwayland = False
+
+
 def key_backends() -> list[tuple[str, object]]:
     """Ordered list of ways to type keys in this session."""
     b = []
     if session() == "wayland":
-        if have("wtype"):
-            b.append(("wtype", _wtype))  # fails cleanly on GNOME (no virtual-keyboard protocol), then ydotool is used
-        if have("ydotool"):
-            b += [("ydotool", _ydotool_new), ("ydotool-0.1", _ydotool_old)]
-        if have("xdotool") and os.environ.get("DISPLAY"):
-            b.append(("xdotool", _xdotool))  # reaches XWayland windows only
+        wt = [("wtype", _wtype)] if have("wtype") else []  # fails cleanly on GNOME (no virtual-keyboard protocol)
+        ydo = [("ydotool", _ydotool_new), ("ydotool-0.1", _ydotool_old)] if have("ydotool") else []
+        xdo = [("xdotool", _xdotool)] if have("xdotool") and os.environ.get("DISPLAY") else []  # XWayland windows only
+        if target_xwayland:
+            # wtype's custom keymap is misread by XWayland apps (it types "1223" for "hello"), so it goes last.
+            # GNOME may gate XWayland's synthetic input, so ydotool (kernel-level) comes first there.
+            b = ydo + xdo + wt if "gnome" in desktop() else xdo + ydo + wt
+        else:
+            b = wt + ydo + xdo
     else:
         if have("xdotool"):
             b.append(("xdotool", _xdotool))
@@ -135,6 +142,8 @@ def key(combo: str) -> None:
         if _ok(build(combo)):
             if not _working:
                 _working.append((name, build))
+                if os.environ.get("REPROMPT_DEBUG"):
+                    print(f"[keys via {name}]", flush=True)
             return
     raise RuntimeError("Could not type keys (" + ", ".join(n for n, _ in backends) + " failed). Run: reprompt doctor")
 
@@ -171,7 +180,8 @@ def _wayland_window() -> dict:
         try:
             w = json.loads(_out(["hyprctl", "activewindow", "-j"]) or "{}")
             if w.get("address"):
-                return {"id": w["address"], "title": w.get("title", ""), "exe": _proc_name(w.get("pid")), "wmclass": (w.get("class") or "").lower()}
+                return {"id": w["address"], "title": w.get("title", ""), "exe": _proc_name(w.get("pid")),
+                        "wmclass": (w.get("class") or "").lower(), "xwayland": bool(w.get("xwayland"))}
         except ValueError:
             pass
     if have("swaymsg") and os.environ.get("SWAYSOCK"):
@@ -181,7 +191,8 @@ def _wayland_window() -> dict:
                 n = stack.pop()
                 if n.get("focused") and n.get("type") in ("con", "floating_con"):
                     cls = n.get("app_id") or (n.get("window_properties") or {}).get("class") or ""
-                    return {"id": str(n.get("id")), "title": n.get("name") or "", "exe": _proc_name(n.get("pid")), "wmclass": cls.lower()}
+                    return {"id": str(n.get("id")), "title": n.get("name") or "", "exe": _proc_name(n.get("pid")),
+                            "wmclass": cls.lower(), "xwayland": n.get("shell") == "xwayland"}
                 stack += n.get("nodes", []) + n.get("floating_nodes", [])
         except ValueError:
             pass
@@ -191,7 +202,8 @@ def _wayland_window() -> dict:
             return {"id": wid, "title": (_out(["kdotool", "getwindowname", wid]) or "").strip(), "exe": "",
                     "wmclass": (_out(["kdotool", "getwindowclassname", wid]) or "").strip().lower()}
     if have("xdotool") and os.environ.get("DISPLAY"):
-        return _x11_window()  # an XWayland app (e.g. VS Code) is focused; empty if a native Wayland app is
+        w = _x11_window()  # an XWayland app (e.g. VS Code) is focused; empty if a native Wayland app is
+        return {**w, "xwayland": True} if w else {}
     return {}
 
 

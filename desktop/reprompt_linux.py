@@ -116,6 +116,7 @@ def job(action: str) -> int:
     try:
         x.wait_keys_released()
         win = x.active_window()
+        x.target_xwayland = bool(win.get("xwayland"))
         name = app_key(win)
         if name in engine.TERMINALS:
             x.notify("RePrompt can't edit terminal input\nUse the Claude panel in VS Code or the chat in your browser.", "warn", 4500)
@@ -486,7 +487,7 @@ def selftest() -> int:
             lines.append(f"enhance: {'PASS' if ok1 else 'FAIL'}  ({log1.splitlines()[0] if log1 else ''})")
             run("undo")
             out2, _ = read()
-            ok2 = out2 == ORIGINAL
+            ok2 = ok1 and out2 == ORIGINAL
             lines.append(f"undo:    {'PASS' if ok2 else 'FAIL'}")
             run("send")
             out3, sent3 = read()

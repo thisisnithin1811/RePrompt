@@ -79,8 +79,8 @@ jobs:
       - name: Install a headless Wayland desktop (Sway) and the Wayland tools
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q sway xwayland wtype wl-clipboard python3-tk xclip xdotool
-      - name: Live end-to-end self-test on Wayland (wtype + wl-clipboard + swaymsg)
+          sudo apt-get install -y -q sway xwayland wtype wl-clipboard python3-tk xdotool zenity
+      - name: Live end-to-end on Wayland: XWayland app (Tk) and native Wayland app (GTK zenity)
         run: |
           export XDG_RUNTIME_DIR=/tmp/xdg REPROMPT_HOME=/tmp/rp-home REPROMPT_NO_NOTIFY=1
           export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=sway
@@ -88,8 +88,8 @@ jobs:
           echo '{"provider": "mock", "providers": {"mock": {"api_key": "", "model": "x", "base_url": ""}}, "learn_memory": false}' > $REPROMPT_HOME/config.json
           cat > /tmp/sway.cfg <<'CFG'
           xwayland enable
-          exec bash -c 'cd "$GITHUB_WORKSPACE"; env | grep -E "^(WAYLAND_DISPLAY|DISPLAY|SWAYSOCK)=" > /tmp/out.txt; python3 desktop/reprompt_linux.py doctor >> /tmp/out.txt 2>&1; python3 desktop/reprompt_linux.py selftest >> /tmp/out.txt 2>&1; echo "EXIT=$?" >> /tmp/out.txt; python3 tools/wayland_probe.py >> /tmp/out.txt 2>&1; swaymsg exit'
+          exec bash -c 'cd "$GITHUB_WORKSPACE"; env | grep -E "^(WAYLAND_DISPLAY|DISPLAY|SWAYSOCK)=" > /tmp/out.txt; python3 desktop/reprompt_linux.py doctor >> /tmp/out.txt 2>&1; python3 desktop/reprompt_linux.py selftest >> /tmp/out.txt 2>&1; echo "EXIT=$?" >> /tmp/out.txt; python3 desktop/tests/wayland_native_check.py >> /tmp/out.txt 2>&1; echo "NATIVE_EXIT=$?" >> /tmp/out.txt; swaymsg exit'
           CFG
           WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman LIBSEAT_BACKEND=noop timeout 240 sway -c /tmp/sway.cfg > /tmp/sway.log 2>&1 || true
           cat /tmp/out.txt || tail -40 /tmp/sway.log
-          grep -q "EXIT=0" /tmp/out.txt
+          grep -q "^EXIT=0" /tmp/out.txt && grep -q "^NATIVE_EXIT=0" /tmp/out.txt
