@@ -88,7 +88,7 @@ jobs:
           echo '{"provider": "mock", "providers": {"mock": {"api_key": "", "model": "x", "base_url": ""}}, "learn_memory": false}' > $REPROMPT_HOME/config.json
           cat > /tmp/sway.cfg <<'CFG'
           xwayland enable
-          exec bash -c 'cd "$GITHUB_WORKSPACE"; env | grep -E "^(WAYLAND_DISPLAY|DISPLAY|SWAYSOCK)=" > /tmp/out.txt; python3 desktop/reprompt_linux.py doctor >> /tmp/out.txt 2>&1; python3 desktop/reprompt_linux.py selftest >> /tmp/out.txt 2>&1; echo "EXIT=$?" >> /tmp/out.txt; python3 desktop/tests/wayland_native_check.py >> /tmp/out.txt 2>&1; echo "NATIVE_EXIT=$?" >> /tmp/out.txt; swaymsg exit'
+          exec bash -c 'cd "$GITHUB_WORKSPACE"; env | grep -E "^(WAYLAND_DISPLAY|DISPLAY|SWAYSOCK)=" > /tmp/out.txt; python3 desktop/reprompt_linux.py doctor >> /tmp/out.txt 2>&1; python3 desktop/reprompt_linux.py selftest >> /tmp/out.txt 2>&1; echo "EXIT=$?" >> /tmp/out.txt; python3 tools/wayland_probe.py >> /tmp/out.txt 2>&1; python3 desktop/tests/wayland_native_check.py >> /tmp/out.txt 2>&1; echo "NATIVE_EXIT=$?" >> /tmp/out.txt; swaymsg exit'
           CFG
           WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman LIBSEAT_BACKEND=noop timeout 240 sway -c /tmp/sway.cfg > /tmp/sway.log 2>&1 || true
           cat /tmp/out.txt || tail -40 /tmp/sway.log
