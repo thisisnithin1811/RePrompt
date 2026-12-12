@@ -14,7 +14,12 @@ sys.path.insert(0, str(ROOT / "research"))  # shared Python core: same prompts/l
 import reprompt_core as rp  # noqa: E402
 from llm import LLM, PROVIDER_DEFAULTS, ModelGone, pick_model  # noqa: E402
 
-APP_DIR = Path(os.environ.get("REPROMPT_HOME") or Path(os.environ.get("APPDATA", Path.home())) / "RePrompt")
+if os.environ.get("REPROMPT_HOME"):
+    APP_DIR = Path(os.environ["REPROMPT_HOME"])
+elif sys.platform == "win32":
+    APP_DIR = Path(os.environ.get("APPDATA", Path.home())) / "RePrompt"
+else:  # Linux / other Unix: ~/.config/reprompt
+    APP_DIR = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "reprompt"
 CONFIG_PATH = APP_DIR / "config.json"
 HISTORY_PATH = APP_DIR / "history.json"
 MAX_HISTORY = 40
@@ -32,8 +37,20 @@ DEFAULTS = {
     "browser_passthrough": True,  # let the browser extension handle the hotkey inside browsers
 }
 
-BROWSERS = {"chrome.exe", "msedge.exe", "brave.exe", "firefox.exe", "opera.exe", "vivaldi.exe", "arc.exe"}
-TERMINALS = {"windowsterminal.exe", "cmd.exe", "powershell.exe", "pwsh.exe", "conhost.exe", "wezterm-gui.exe", "alacritty.exe", "mintty.exe"}
+# Process names: Windows (.exe) and Linux (executable name or WM_CLASS)
+CLAUDE_APPS = {"claude.exe", "claude", "claude-desktop"}
+CHATGPT_APPS = {"chatgpt.exe", "chatgpt"}
+EDITORS = {"code.exe", "code - insiders.exe", "cursor.exe", "windsurf.exe", "vscodium.exe",
+           "code", "code-insiders", "code-oss", "codium", "vscodium", "cursor", "windsurf"}
+BROWSERS = {"chrome.exe", "msedge.exe", "brave.exe", "firefox.exe", "opera.exe", "vivaldi.exe", "arc.exe",
+            "chrome", "google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "brave", "brave-browser",
+            "firefox", "firefox-esr", "firefox-bin", "navigator", "librewolf", "zen", "zen-bin", "floorp",
+            "microsoft-edge", "microsoft-edge-stable", "msedge", "opera", "vivaldi", "vivaldi-bin", "epiphany"}
+TERMINALS = {"windowsterminal.exe", "cmd.exe", "powershell.exe", "pwsh.exe", "conhost.exe", "wezterm-gui.exe", "alacritty.exe", "mintty.exe",
+             "gnome-terminal", "gnome-terminal-server", "kgx", "ptyxis", "konsole", "yakuake", "xterm", "uxterm", "alacritty",
+             "kitty", "tilix", "terminator", "xfce4-terminal", "mate-terminal", "lxterminal", "qterminal", "wezterm",
+             "wezterm-gui", "foot", "footclient", "urxvt", "rxvt", "st", "guake", "ghostty", "terminology", "tabby", "warp",
+             "deepin-terminal", "cool-retro-term", "blackbox", "contour", "rio"}
 _lock = threading.Lock()
 
 
@@ -89,11 +106,11 @@ def make_llm(cfg: dict, model: str | None = None) -> LLM:
 def detect_app(exe: str, title: str) -> dict:
     """Map the foreground app to a rewrite style + human-readable context."""
     exe = exe.lower()
-    if exe in ("claude.exe",):
+    if exe in CLAUDE_APPS:
         return {"app": "Claude desktop", "target": "claude", "context": ""}
-    if exe in ("chatgpt.exe",):
+    if exe in CHATGPT_APPS:
         return {"app": "ChatGPT desktop", "target": "chatgpt", "context": ""}
-    if exe in ("code.exe", "code - insiders.exe", "cursor.exe", "windsurf.exe", "vscodium.exe"):
+    if exe in EDITORS:
         # VS Code title: "file.py - ProjectName - Visual Studio Code"
         parts = [x.strip() for x in title.split(" - ")]
         project = parts[-2] if len(parts) >= 3 else (parts[0] if len(parts) == 2 else "")
@@ -101,7 +118,11 @@ def detect_app(exe: str, title: str) -> dict:
         if len(parts) >= 3 and parts[0] and "." in parts[0]:
             ctx += f" The file open in the editor is {parts[0].lstrip('● ').strip()}."
         return {"app": "VS Code (Claude Code)", "target": "claude-code", "context": ctx.strip()}
-    if exe in BROWSERS:
+    if exe in BROWSERS:  # tab title tells us the chat site, e.g. "Claude - Google Chrome", "ChatGPT — Mozilla Firefox"
+        if "chatgpt" in title.lower():
+            return {"app": "ChatGPT (browser)", "target": "chatgpt", "context": ""}
+        if "claude" in title.lower():
+            return {"app": "Claude (browser)", "target": "claude", "context": ""}
         return {"app": "browser", "target": "generic", "context": ""}
     if exe in TERMINALS:
         return {"app": "terminal", "target": "claude-code", "context": ""}

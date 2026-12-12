@@ -2,7 +2,6 @@ name: Tests
 
 on:
   push:
-    branches: [main]
   pull_request:
 
 jobs:
@@ -32,3 +31,43 @@ jobs:
         run: |
           python run_benchmark.py --enhancer mock:x --target mock:x --judge mock:x --rubric --limit 8 --out results/ci
           python report.py results/ci
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install the tools a Linux desktop has
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb xdotool xclip x11-utils openbox python3-tk libnotify-bin \
+            dbus-x11 dconf-cli dconf-gsettings-backend gnome-settings-daemon-common
+
+      - name: Desktop app tests, incl. live end-to-end runs on a virtual X display
+        run: xvfb-run -a -s "-screen 0 1280x800x24" python3 -m unittest discover -s desktop/tests -v
+
+      - name: Package, install from the tarball, register GNOME shortcuts (real gsettings)
+        run: |
+          python3 tools/package.py
+          mkdir -p /tmp/rp && tar -xzf release/RePrompt-Linux.tar.gz -C /tmp/rp
+          dbus-run-session -- bash -ec '
+            export XDG_CURRENT_DESKTOP=ubuntu:GNOME XDG_SESSION_TYPE=x11 REPROMPT_NO_GUI=1
+            /tmp/rp/RePrompt-Linux/install.sh --no-deps
+            gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings | tee /tmp/list
+            grep -q reprompt-send /tmp/list
+            gsettings get org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/reprompt-send/ command | grep -q "reprompt send"
+            gsettings get org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/reprompt-send/ binding | grep -q "<Primary><Alt>Return"
+            ~/.local/bin/reprompt shortcuts show
+            test -f ~/.local/share/applications/reprompt.desktop'
+
+      - name: Installed app self-test with a window manager (enhance, undo, send)
+        run: |
+          export REPROMPT_HOME=/tmp/rp-home REPROMPT_NO_NOTIFY=1
+          mkdir -p $REPROMPT_HOME
+          echo '{"provider": "mock", "providers": {"mock": {"api_key": "", "model": "x", "base_url": ""}}, "learn_memory": false}' > $REPROMPT_HOME/config.json
+          xvfb-run -a -s "-screen 0 1280x800x24" bash -c 'openbox & sleep 1; ~/.local/bin/reprompt doctor; ~/.local/bin/reprompt selftest'
+
+      - name: Uninstall
+        run: |
+          dbus-run-session -- bash -ec 'export XDG_CURRENT_DESKTOP=ubuntu:GNOME; ~/.local/bin/reprompt uninstall'
+          test ! -e ~/.local/bin/reprompt && test ! -e ~/.local/share/reprompt
