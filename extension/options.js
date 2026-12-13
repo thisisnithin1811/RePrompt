@@ -11,7 +11,8 @@ async function init() {
   $('provider').value = settings.provider;
   showProvider();
 
-  for (const id of ['autoSend', 'showButton', 'usePageContext', 'useMemory', 'learnMemory']) {
+  macKeys();
+  for (const id of ['autoSend', 'enterToEnhance', 'showButton', 'usePageContext', 'useMemory', 'learnMemory']) {
     $(id).checked = !!settings[id];
     $(id).onchange = () => save({ [id]: $(id).checked });
   }
@@ -186,6 +187,13 @@ function renderHistory(history) {
     d.appendChild(pre);
     el.appendChild(d);
   }
+}
+
+// On a Mac the Alt key is labelled Option.
+function macKeys() {
+  if (!/mac/i.test(navigator.userAgentData?.platform || navigator.platform || '')) return;
+  for (const k of document.querySelectorAll('kbd')) if (k.textContent === 'Alt') k.textContent = 'Option';
+  for (const el of document.querySelectorAll('label.toggle')) if (el.firstChild?.nodeType === 3) el.firstChild.textContent = el.firstChild.textContent.replace('Ctrl+Alt', 'Ctrl+Option');
 }
 
 const debounce = (fn, ms) => {

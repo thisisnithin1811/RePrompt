@@ -4,6 +4,7 @@
   Ctrl+Alt+E        enhance only (review before sending)
   Ctrl+Alt+Z        undo (restore the original prompt)
   Ctrl+Alt+Shift+S  settings          Ctrl+Alt+Shift+Q  quit
+  Enter             enhance & send, in the Claude and ChatGPT desktop apps, if "Enter key enhances & sends" is on
 
 Run:  pythonw desktop\\reprompt_desktop.py          (no console window)
       python  desktop\\reprompt_desktop.py --install-startup   (start with Windows)
@@ -26,6 +27,7 @@ import settings_ui  # noqa: E402
 import winapi as w  # noqa: E402
 
 HK_SEND, HK_ENHANCE, HK_UNDO, HK_SETTINGS, HK_QUIT = 1, 2, 3, 4, 5
+HK_ENTER = 6  # not a registered hotkey: the plain Enter key in Enter mode (always sends)
 HOTKEYS = {
     HK_SEND: (w.MOD_CONTROL | w.MOD_ALT, w.VK_RETURN, "Ctrl+Alt+Enter"),
     HK_ENHANCE: (w.MOD_CONTROL | w.MOD_ALT, 0x45, "Ctrl+Alt+E"),
@@ -34,6 +36,9 @@ HOTKEYS = {
     HK_QUIT: (w.MOD_CONTROL | w.MOD_ALT | w.MOD_SHIFT, 0x51, "Ctrl+Alt+Shift+Q"),
 }
 EDITORS = {"code.exe", "code - insiders.exe", "cursor.exe", "windsurf.exe", "vscodium.exe"}
+# Apps where the optional Enter mode applies: chat apps whose Enter key always means "send".
+# Not VS Code: from outside it RePrompt can't tell the Claude panel from the code editor, and Enter there must type a new line.
+ENTER_APPS = {"claude.exe", "chatgpt.exe"}
 BG, FG, ACCENT = "#1d1b2e", "#f3f1ff", "#8b5cf6"
 KIND_COLOR = {"ok": "#34d399", "warn": "#fbbf24", "error": "#f87171", "info": ACCENT}
 
@@ -46,6 +51,7 @@ class App:
         self.undo: dict[int, str] = {}
         self.force_until = 0.0
         self.hk_thread_id = 0
+        self.enter_hook = 0
 
         self.root = tk.Tk()
         self.root.withdraw()
@@ -119,14 +125,43 @@ class App:
             for hid, (mods, vk, name) in HOTKEYS.items():
                 if not w.register_hotkey(hid, mods, vk):
                     failed.append(name)
+            self._set_enter_hook(1 if self.cfg.get("enter_to_enhance") else 0)
             ready.set()
-            w.message_loop(self.on_hotkey)
+            w.message_loop(self.on_hotkey, self._set_enter_hook)
             for hid in HOTKEYS:
                 w.unregister_hotkey(hid)
+            self._set_enter_hook(0)
 
         threading.Thread(target=run, daemon=True).start()
         ready.wait(3)
         return failed
+
+    def _set_enter_hook(self, on: int):  # runs on the hotkey thread
+        if on and not self.enter_hook:
+            self.enter_hook = w.install_enter_hook(self.on_enter)
+        elif not on and self.enter_hook:
+            w.uninstall_hook(self.enter_hook)
+            self.enter_hook = 0
+
+    def apply_config(self, cfg: dict):
+        """Settings were saved: switch the Enter hook on or off to match (the hook lives on the hotkey thread)."""
+        self.cfg = cfg
+        if self.hk_thread_id:
+            w.post_app_message(self.hk_thread_id, 1 if cfg.get("enter_to_enhance") else 0)
+
+    def on_enter(self, injected: bool) -> bool:  # runs inside the keyboard hook: decide fast, never block
+        """Return True to take over this Enter press (enhance & send) instead of letting the app see it."""
+        if injected or not self.cfg.get("enter_to_enhance"):
+            return False  # RePrompt's own Enter (and other tools' keys) pass straight through
+        if any(w.is_down(m) for m in (w.VK_SHIFT, w.VK_CONTROL, w.VK_MENU, w.VK_LWIN, w.VK_RWIN)):
+            return False  # Shift+Enter = new line, Ctrl+Enter etc. keep their meaning
+        hwnd = w.foreground()
+        exe = w.process_name(hwnd)
+        if exe not in ENTER_APPS:
+            return False
+        if not self.busy:
+            threading.Thread(target=self.job, args=(HK_ENTER, hwnd, exe), daemon=True).start()
+        return True  # while busy too: the unenhanced prompt must not be sent as well
 
     def on_hotkey(self, hid: int):  # runs on the hotkey thread
         if hid == HK_SETTINGS:
@@ -182,10 +217,10 @@ class App:
             res = engine.enhance(text, self.cfg, app)
 
             if res["source"] == "skip":
-                if hid == HK_SEND and w.focus(hwnd):
+                if hid in (HK_SEND, HK_ENTER) and w.focus(hwnd):
                     w.tap(0x23)
                     w.tap(w.VK_RETURN)
-                return self.toast("Short message: sent as-is" if hid == HK_SEND else "Short message: nothing to enhance", "info", 1500)
+                return self.toast("Short message: sent as-is" if hid in (HK_SEND, HK_ENTER) else "Short message: nothing to enhance", "info", 1500)
 
             if not w.focus(hwnd):
                 w.set_clipboard_text(res["enhanced"])
@@ -194,7 +229,7 @@ class App:
 
             self._replace_text(hwnd, res["enhanced"])
             self.undo[hwnd] = text
-            send = hid == HK_SEND and self.cfg.get("auto_send", True)
+            send = hid == HK_ENTER or (hid == HK_SEND and self.cfg.get("auto_send", True))
             if send:
                 time.sleep(0.12)
                 w.tap(w.VK_RETURN)
@@ -260,8 +295,9 @@ class App:
             self.root, font="Segoe UI", status_ok=not failed,
             status=(f"\u26a0 Hotkeys used by another app: {', '.join(failed)}" if failed else
                     "\u25cf Running in the background. You can close this window; RePrompt keeps working."),
-            help_text="Ctrl+Alt+Enter: enhance & send \u00b7 Ctrl+Alt+E: enhance \u00b7 Ctrl+Alt+Z: undo \u00b7 Ctrl+Alt+Shift+Q: quit",
-            platform_row=startup_row, on_saved=lambda c: setattr(self, "cfg", c))
+            help_text="Ctrl+Alt+Enter: enhance & send \u00b7 Ctrl+Alt+E: enhance \u00b7 Ctrl+Alt+Z: undo \u00b7 Ctrl+Alt+Shift+Q: quit"
+                      "\nEnter key mode works only in the Claude and ChatGPT desktop apps. In VS Code, use Ctrl+Alt+Enter.",
+            platform_row=startup_row, on_saved=self.apply_config, enter_option=True)
 
     def quit(self):
         if self.hk_thread_id:

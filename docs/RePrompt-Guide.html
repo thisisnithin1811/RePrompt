@@ -31,7 +31,14 @@
 <body>
 <main>
 <h1><span class="logo">✦</span>RePrompt</h1>
-<p class="lead">Turns a rough prompt into a clear, well-specified one in about 1–2 seconds, right where you type it: ChatGPT, Claude, Gemini, Perplexity, the Claude desktop app, and Claude Code in VS Code. Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Enter</kbd> instead of <kbd>Enter</kbd>.</p>
+<p class="lead">Turns a rough prompt into a clear, well-specified one in about 1–2 seconds, right where you type it: ChatGPT, Claude, Gemini, Perplexity, the Claude desktop app, and Claude Code in VS Code, on Windows, macOS and Linux. Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Enter</kbd> instead of <kbd>Enter</kbd>, or switch on <b>Enter mode</b> and just press <kbd>Enter</kbd>.</p>
+
+<table>
+  <tr><th>Where you type prompts</th><th>Windows</th><th>macOS</th><th>Linux</th></tr>
+  <tr><td>ChatGPT, Claude.ai, Gemini… in the browser</td><td>Extension</td><td>Extension</td><td>Extension</td></tr>
+  <tr><td>Claude Code in VS Code</td><td>Windows app</td><td>not yet</td><td>Linux app</td></tr>
+  <tr><td>Claude / ChatGPT desktop apps</td><td>Windows app</td><td>not yet</td><td>–</td></tr>
+</table>
 
 <div class="example">
   <div><b>You type</b>write a python script to clean my csv data</div>
@@ -51,8 +58,8 @@
 
 <h2>Step 2 · Browser extension (ChatGPT, Claude.ai, Gemini…)</h2>
 <ol>
-  <li>Unzip <code>RePrompt-Extension.zip</code> to a permanent folder, for example <code>Documents\RePrompt-Extension</code>. Don't delete this folder later.</li>
-  <li>Open <code>chrome://extensions</code> (Chrome) or <code>edge://extensions</code> (Edge).</li>
+  <li>Unzip <code>RePrompt-Extension.zip</code> to a permanent folder, for example <code>Documents\RePrompt-Extension</code> (on a Mac, double-click the zip and move the folder into Documents). Don't delete this folder later.</li>
+  <li>Open <code>chrome://extensions</code> (Chrome), <code>edge://extensions</code> (Edge) or <code>brave://extensions</code> (Brave). This works the same on Windows, macOS and Linux.</li>
   <li>Turn on <b>Developer mode</b> (a toggle at the top right in Chrome, or on the left in Edge).</li>
   <li>Click <b>Load unpacked</b> and select the unzipped <code>RePrompt-Extension</code> folder.</li>
   <li>The settings page opens. Choose <b>Groq</b>, paste your key, and click <b>Test connection</b>. It should show “Connected”.</li>
@@ -83,12 +90,16 @@
   <li><code>reprompt doctor</code> checks the setup, and <code>reprompt selftest</code> runs a live test in a test window.</li>
 </ol>
 
+<h3>macOS</h3>
+<p>On a Mac, use the <b>browser extension</b> (Step 2) in Chrome, Edge, Brave or Arc. The keys are <kbd>Control</kbd>+<kbd>Option</kbd>+<kbd>Return</kbd>, <kbd>Control</kbd>+<kbd>Option</kbd>+<kbd>E</kbd> and <kbd>Control</kbd>+<kbd>Option</kbd>+<kbd>Z</kbd>. Use the Control key (⌃), not Command (⌘). There is no native Mac desktop app yet, so for Claude and ChatGPT use claude.ai and chatgpt.com in the browser.</p>
+
 <h2>How to use it</h2>
 <table>
   <tr><th>Keys</th><th>What happens</th></tr>
   <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Enter</kbd></td><td>Enhance the prompt you typed and send it</td></tr>
   <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd></td><td>Enhance only, so you can read or edit it before sending</td></tr>
   <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Z</kbd></td><td>Undo: bring back your original prompt</td></tr>
+  <tr><td><kbd>Enter</kbd></td><td>Enhance and send, if Enter mode is on (see below)</td></tr>
   <tr><td>✦ Enhance button</td><td>In the browser, appears above the chat box (<kbd>Shift</kbd>+click to also send)</td></tr>
   <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> / <kbd>Q</kbd></td><td>Desktop app: open settings / quit</td></tr>
 </table>
@@ -98,11 +109,19 @@
   <li><b>Code and pasted text are never changed.</b> They are kept exactly as you pasted them.</li>
   <li><b>It skips short replies</b> such as “thanks” or “ok”, which are sent unchanged.</li>
 </ul>
+<h3>Enter mode: just press Enter</h3>
+<p>Switch it on and pressing <kbd>Enter</kbd> in the chat box rewrites your prompt first, then sends it. <kbd>Shift</kbd>+<kbd>Enter</kbd> still adds a new line. It is off by default.</p>
+<ul>
+  <li><b>Browser extension:</b> click the ✦ RePrompt icon in the toolbar and switch on <b>Enter key enhances &amp; sends</b> (also in the settings page). Works on every supported chat site, on Windows, macOS and Linux.</li>
+  <li><b>Windows app:</b> settings (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) → tick <b>Enter key enhances &amp; sends</b> → Save. Works in the Claude and ChatGPT desktop apps. In VS Code, keep using <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Enter</kbd>, because Enter in the code editor must still add new lines.</li>
+  <li>To send one message without enhancing it, click the site's own send button.</li>
+</ul>
 <div class="note">Desktop app tip for VS Code: click into the <b>Claude prompt box</b> first. If the code editor has focus, RePrompt notices it is a whole file and does nothing.</div>
 
 <h2>Privacy</h2>
 <ul>
   <li>There is no RePrompt server. Your prompt goes directly from your computer to the AI provider you chose (for example Groq), using your key, and only when you press the hotkey or the ✦ button.</li>
+  <li>In Enter mode, the Windows app watches only the Enter key and acts on it only in the Claude and ChatGPT desktop apps.</li>
   <li>Your key, “About me”, learned memory and the last 40 prompts are stored only on your computer: in the browser's extension storage and in <code>%APPDATA%\RePrompt</code> (Windows) or <code>~/.config/reprompt</code> (Linux) for the desktop app. <b>Clear memory &amp; history</b> in settings deletes them.</li>
   <li>The browser extension only runs on the AI chat sites listed in its manifest.</li>
 </ul>
@@ -118,7 +137,7 @@
   <tr><td>Desktop app does nothing in a terminal</td><td>Terminals aren't supported. Use the Claude panel in VS Code or the Claude desktop app.</td></tr>
 </table>
 
-<p style="margin-top:40px;color:var(--muted);font-size:14px">RePrompt v1.0.0 · Research prototype. A benchmark that compares the same model with and without RePrompt is included in the source package (<code>research/</code>).</p>
+<p style="margin-top:40px;color:var(--muted);font-size:14px">RePrompt v1.2.0 · © 2026 Vadla Nithin Narasimha · Free for personal and non-commercial use under the PolyForm Noncommercial License 1.0.0; commercial use needs a license from the author. Not affiliated with OpenAI, Anthropic or Google. A benchmark that compares the same model with and without RePrompt is included in the source package (<code>research/</code>).</p>
 </main>
 </body>
 </html>

@@ -56,6 +56,7 @@
       </div>
       <div style="margin-top:12px">
         <label class="toggle">Ctrl+Alt+Enter also sends <input type="checkbox" id="autoSend" /></label>
+        <label class="toggle"><span>Enter key enhances &amp; sends<br /><span class="muted" style="font-weight:400">Pressing <kbd>Enter</kbd> in the chat box rewrites your prompt first, then sends it. <kbd>Shift</kbd>+<kbd>Enter</kbd> still adds a new line.</span></span> <input type="checkbox" id="enterToEnhance" /></label>
         <label class="toggle">Show ✦ Enhance button <input type="checkbox" id="showButton" /></label>
         <label class="toggle">Use on-screen conversation as context <input type="checkbox" id="usePageContext" /></label>
         <label class="toggle">Use my profile &amp; memory <input type="checkbox" id="useMemory" /></label>
@@ -68,6 +69,7 @@
         <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Enter</kbd></td><td>Enhance and send</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd></td><td>Enhance only (review first)</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Z</kbd></td><td>Undo, restore original</td></tr>
+        <tr><td><kbd>Enter</kbd></td><td>Enhance and send, if “Enter key enhances &amp; sends” is on</td></tr>
         <tr><td>Click ✦</td><td>Enhance · <kbd>Shift</kbd>+click to send</td></tr>
         <tr><td><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd></td><td>Open popup</td></tr>
       </table>
@@ -111,6 +113,7 @@
     <h2>Recent enhancements</h2>
     <div id="history" class="muted">None yet.</div>
   </div>
+  <p class="muted" style="text-align:center">RePrompt · © 2026 Vadla Nithin Narasimha · Free for personal and non-commercial use (<a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank">PolyForm Noncommercial 1.0.0</a>). Not affiliated with OpenAI, Anthropic or Google.</p>
   <div class="muted" id="saved" style="position:fixed;right:18px;bottom:14px"></div>
 </main>
 <script type="module" src="options.js"></script>

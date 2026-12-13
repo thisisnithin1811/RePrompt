@@ -14,8 +14,12 @@ CF_UNICODETEXT = 13
 GMEM_MOVEABLE = 0x0002
 WM_HOTKEY = 0x0312
 WM_QUIT = 0x0012
+WM_APP = 0x8000
+WM_KEYDOWN, WM_KEYUP = 0x0100, 0x0101
+WH_KEYBOARD_LL = 13
+LLKHF_INJECTED = 0x10
 MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_NOREPEAT = 0x1, 0x2, 0x4, 0x4000
-VK_CONTROL, VK_MENU, VK_SHIFT, VK_LWIN, VK_RETURN = 0x11, 0x12, 0x10, 0x5B, 0x0D
+VK_CONTROL, VK_MENU, VK_SHIFT, VK_LWIN, VK_RWIN, VK_RETURN = 0x11, 0x12, 0x10, 0x5B, 0x5C, 0x0D
 VK_A, VK_C, VK_V = 0x41, 0x43, 0x56
 KEYEVENTF_KEYUP = 0x0002
 INPUT_KEYBOARD = 1
@@ -40,6 +44,14 @@ class _U(ctypes.Union):
 
 class INPUT(ctypes.Structure):
     _fields_ = [("type", W.DWORD), ("u", _U)]
+
+
+class KBDLLHOOKSTRUCT(ctypes.Structure):
+    _fields_ = [("vkCode", W.DWORD), ("scanCode", W.DWORD), ("flags", W.DWORD), ("time", W.DWORD), ("dwExtraInfo", ULONG_PTR)]
+
+
+LRESULT = ctypes.c_ssize_t
+HOOKPROC = ctypes.WINFUNCTYPE(LRESULT, ctypes.c_int, W.WPARAM, W.LPARAM)
 
 
 def _sig(fn, res, *args):
@@ -71,6 +83,10 @@ _sig(kernel32.OpenProcess, W.HANDLE, W.DWORD, W.BOOL, W.DWORD)
 _sig(kernel32.QueryFullProcessImageNameW, W.BOOL, W.HANDLE, W.DWORD, W.LPWSTR, ctypes.POINTER(W.DWORD))
 _sig(kernel32.CloseHandle, W.BOOL, W.HANDLE)
 _sig(kernel32.GetCurrentThreadId, W.DWORD)
+_sig(user32.SetWindowsHookExW, W.HHOOK, ctypes.c_int, HOOKPROC, W.HINSTANCE, W.DWORD)
+_sig(user32.CallNextHookEx, LRESULT, W.HHOOK, ctypes.c_int, W.WPARAM, W.LPARAM)
+_sig(user32.UnhookWindowsHookEx, W.BOOL, W.HHOOK)
+_sig(kernel32.GetModuleHandleW, W.HMODULE, W.LPCWSTR)
 
 
 # ---------------- clipboard ----------------
@@ -219,12 +235,59 @@ def thread_id() -> int:
     return kernel32.GetCurrentThreadId()
 
 
-def message_loop(on_hotkey) -> None:
-    """Blocking GetMessage loop on the calling thread (the one that registered the hotkeys)."""
+def message_loop(on_hotkey, on_app=None) -> None:
+    """Blocking GetMessage loop on the calling thread (the one that registered the hotkeys).
+    on_app(wparam) receives messages posted with post_app_message (used to switch the Enter hook on and off)."""
     msg = W.MSG()
     while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
         if msg.message == WM_HOTKEY:
             on_hotkey(int(msg.wParam))
+        elif msg.message == WM_APP and on_app:
+            on_app(int(msg.wParam))
+
+
+def post_app_message(tid: int, wparam: int) -> None:
+    user32.PostThreadMessageW(tid, WM_APP, wparam, 0)
+
+
+# ---------------- Enter key hook (optional "Enter key enhances & sends") ----------------
+_hooks: dict[int, object] = {}  # hook handle -> callback; the callback must stay alive while hooked
+
+
+def install_enter_hook(on_enter, vk: int = VK_RETURN) -> int:
+    """Low-level keyboard hook that sees the Enter key before any app does. Call it on a thread that runs
+    message_loop. on_enter(injected) is called on each Enter press and returns True to swallow the key
+    (its key-up is then swallowed too). It must return quickly: Windows skips hooks that take too long.
+    vk: tests watch a key nothing uses (F24) instead of Enter."""
+    swallowed = [False]
+
+    def proc(code, wparam, lparam):
+        if code == 0:
+            k = ctypes.cast(lparam, ctypes.POINTER(KBDLLHOOKSTRUCT)).contents
+            if k.vkCode == vk:
+                if wparam == WM_KEYDOWN:
+                    try:
+                        swallowed[0] = bool(on_enter(bool(k.flags & LLKHF_INJECTED)))
+                    except Exception:  # noqa: BLE001  never break the user's keyboard
+                        swallowed[0] = False
+                    if swallowed[0]:
+                        return 1
+                elif wparam == WM_KEYUP and swallowed[0]:
+                    swallowed[0] = False
+                    return 1
+        return user32.CallNextHookEx(None, code, wparam, lparam)
+
+    cb = HOOKPROC(proc)
+    h = user32.SetWindowsHookExW(WH_KEYBOARD_LL, cb, kernel32.GetModuleHandleW(None), 0)
+    if h:
+        _hooks[h] = cb
+    return h or 0
+
+
+def uninstall_hook(h: int) -> None:
+    if h:
+        user32.UnhookWindowsHookEx(h)
+        _hooks.pop(h, None)
 
 
 def quit_loop(tid: int) -> None:

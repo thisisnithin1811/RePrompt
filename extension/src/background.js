@@ -7,6 +7,7 @@ export const DEFAULTS = {
   providers: Object.fromEntries(Object.entries(PROVIDERS).map(([id, m]) => [id, { apiKey: '', model: m.defaultModel, baseUrl: '' }])),
   mode: 'balanced', // light | balanced | detailed
   autoSend: true, // Ctrl+Alt+Enter sends after enhancing
+  enterToEnhance: false, // plain Enter in the chat box enhances and sends (Shift+Enter still adds a new line)
   showButton: true,
   useMemory: true,
   learnMemory: true,

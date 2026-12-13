@@ -21,6 +21,8 @@ USE
   Ctrl+Alt+Shift+S   settings
 
   Click into the prompt box first. In VS Code that's the Claude panel's input, not the code editor.
+  "Enter mode" (plain Enter enhances & sends) is a browser-extension feature on Linux: a desktop
+  shortcut on plain Enter would take over Enter in every app.
   Terminals aren't supported (RePrompt would have to press Ctrl+C there).
 
 DESKTOPS
@@ -40,3 +42,7 @@ COMMANDS
 
 Settings, learned memory and history are stored in ~/.config/reprompt. There is no RePrompt server:
 your prompt goes straight from your PC to the AI provider you chose, only when you press the hotkey.
+
+LICENSE
+  Free for personal and non-commercial use under the PolyForm Noncommercial License 1.0.0 (see LICENSE).
+  Commercial use needs a license from the author: https://github.com/thisisnithin1811

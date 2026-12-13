@@ -12,6 +12,11 @@ async function init() {
     $('onLabel').textContent = $('enabled').checked ? 'On' : 'Off';
   };
 
+  $('enterToEnhance').checked = !!s.enterToEnhance;
+  $('enterToEnhance').onchange = () => chrome.storage.local.set({ enterToEnhance: $('enterToEnhance').checked });
+  if (/mac/i.test(navigator.userAgentData?.platform || navigator.platform || ''))
+    for (const k of document.querySelectorAll('kbd')) if (k.textContent === 'Alt') k.textContent = 'Option';
+
   const p = s.providers[s.provider];
   const ready = PROVIDERS[s.provider].noKey || p.apiKey;
   $('status').innerHTML = ready

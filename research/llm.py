@@ -36,7 +36,7 @@ PROVIDER_DEFAULTS = {
 }
 # Cloudflare (in front of Groq and others) rejects Python's default "Python-urllib/x.y" agent with
 # HTTP 403 "error code: 1010", so every request identifies itself as RePrompt.
-USER_AGENT = "RePrompt/1.0.0"
+USER_AGENT = "RePrompt/1.2.0"
 
 NON_CHAT = re.compile(r"(whisper|guard|tts|embed|moderation|image|dall-e|audio|realtime|transcribe|compound|orpheus|playai|vision-preview|search|aqa|imagen|veo|learnlm)", re.I)
 

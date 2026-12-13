@@ -29,6 +29,7 @@ DEFAULTS = {
     "providers": {pid: {"api_key": "", "model": d[0], "base_url": ""} for pid, d in PROVIDER_DEFAULTS.items()},
     "mode": "balanced",
     "auto_send": True,
+    "enter_to_enhance": False,  # Windows: plain Enter in the Claude / ChatGPT desktop apps enhances & sends
     "about_me": "",
     "memory": "",
     "learn_memory": True,

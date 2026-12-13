@@ -9,12 +9,13 @@ import engine
 
 
 def open_settings(root, *, status: str, status_ok: bool, help_text: str, font: str,
-                  platform_row=None, on_saved=None, on_close=None, title="RePrompt Desktop · Settings"):
-    """Build the settings window. platform_row(frame, set_status) adds the OS-specific control at row 7, column 0."""
+                  platform_row=None, on_saved=None, on_close=None, title="RePrompt Desktop · Settings", enter_option=False):
+    """Build the settings window. platform_row(frame, set_status) adds the OS-specific control at row 7, column 0.
+    enter_option shows the "Enter key enhances & sends" switch (Windows only)."""
     cfg = engine.load_config()
     win = tk.Toplevel(root)
     win.title(title)
-    win.geometry("580x660")
+    win.geometry("580x690" if enter_option else "580x660")
     win.attributes("-topmost", True)
     pad = {"padx": 12, "pady": 4, "sticky": "we"}
     frm = ttk.Frame(win, padding=10)
@@ -54,7 +55,13 @@ def open_settings(root, *, status: str, status_ok: bool, help_text: str, font: s
         ttk.Radiobutton(mf, text=m.title(), value=m, variable=mode).pack(side="left", padx=(0, 10))
     auto = tk.BooleanVar(value=cfg["auto_send"])
     learn = tk.BooleanVar(value=cfg["learn_memory"])
-    ttk.Checkbutton(frm, text="Ctrl+Alt+Enter also sends", variable=auto).grid(row=6, column=1, **pad)
+    enter = tk.BooleanVar(value=bool(cfg.get("enter_to_enhance")))
+    of = ttk.Frame(frm)
+    of.grid(row=6, column=1, **pad)
+    ttk.Checkbutton(of, text="Ctrl+Alt+Enter also sends", variable=auto).pack(anchor="w")
+    if enter_option:
+        ttk.Checkbutton(of, text="Enter key enhances & sends (Claude and ChatGPT desktop apps; Shift+Enter = new line)",
+                        variable=enter).pack(anchor="w", pady=(4, 0))
     ttk.Checkbutton(frm, text="Learn from my prompts (local memory)", variable=learn).grid(row=7, column=1, **pad)
 
     ttk.Label(frm, text="About me").grid(row=8, column=0, **pad)
@@ -79,7 +86,7 @@ def open_settings(root, *, status: str, status_ok: bool, help_text: str, font: s
         c = engine.load_config()
         c["provider"] = prov.get()
         c["providers"][prov.get()].update(api_key=key.get().strip(), model=model.get().strip())
-        c.update(mode=mode.get(), auto_send=auto.get(), learn_memory=learn.get(),
+        c.update(mode=mode.get(), auto_send=auto.get(), learn_memory=learn.get(), enter_to_enhance=enter.get(),
                  about_me=about.get("1.0", "end").strip(), memory=mem.get("1.0", "end").strip())
         engine.save_config(c)
         if on_saved:

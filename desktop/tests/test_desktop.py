@@ -153,5 +153,93 @@ class WinApiTests(unittest.TestCase):
         self.assertEqual(results, {91: True, 92: True, 93: True}, "a hotkey is already taken by another app")
 
 
+@unittest.skipUnless(sys.platform == "win32", "Windows only")
+class EnterModeTests(unittest.TestCase):
+    """The optional "Enter key enhances & sends": which Enter presses RePrompt takes over."""
+
+    def setUp(self):
+        import types
+        import reprompt_desktop as rd
+        self.rd, self.w = rd, rd.w
+        self.started = []
+        self.fake = types.SimpleNamespace(cfg={"enter_to_enhance": True}, busy=False, job=lambda *a: self.started.append(a))
+        self.exe, self.down = "claude.exe", set()
+        self._orig = (self.w.foreground, self.w.process_name, self.w.is_down, rd.threading.Thread)
+        self.w.foreground, self.w.process_name, self.w.is_down = (lambda: 42), (lambda h: self.exe), (lambda vk: vk in self.down)
+
+        class SyncThread:  # run the job inline so the test can see it
+            def __init__(self, target, args, daemon):
+                self.run = lambda: target(*args)
+
+            def start(self):
+                self.run()
+        rd.threading.Thread = SyncThread
+
+    def tearDown(self):
+        self.w.foreground, self.w.process_name, self.w.is_down, self.rd.threading.Thread = self._orig
+
+    def decide(self, injected=False):
+        return self.rd.App.on_enter(self.fake, injected)
+
+    def test_takes_over_plain_enter_in_claude_and_chatgpt_apps(self):
+        self.assertTrue(self.decide())
+        self.exe = "chatgpt.exe"
+        self.assertTrue(self.decide())
+        self.assertEqual([a[0] for a in self.started], [self.rd.HK_ENTER, self.rd.HK_ENTER])
+
+    def test_leaves_other_enters_alone(self):
+        for exe in ("code.exe", "chrome.exe", "notepad.exe", "windowsterminal.exe"):
+            self.exe = exe
+            self.assertFalse(self.decide(), exe)  # VS Code: Enter must still type a new line in the editor
+        self.exe = "claude.exe"
+        self.assertFalse(self.decide(injected=True))  # RePrompt's own Enter that sends the message
+        self.down = {self.w.VK_SHIFT}
+        self.assertFalse(self.decide())  # Shift+Enter = new line
+        self.down = set()
+        self.fake.cfg["enter_to_enhance"] = False
+        self.assertFalse(self.decide())
+        self.assertEqual(self.started, [])
+
+    def test_swallows_enter_while_busy_without_starting_twice(self):
+        self.fake.busy = True
+        self.assertTrue(self.decide())
+        self.assertEqual(self.started, [])
+
+    def test_settings_window_saves_enter_option(self):
+        self.assertIn("enter_to_enhance", engine.DEFAULTS)
+        self.assertFalse(engine.DEFAULTS["enter_to_enhance"])  # opt-in
+
+
+@unittest.skipUnless(sys.platform == "win32", "Windows only")
+@unittest.skipIf(os.environ.get("CI"), "CI runners have no interactive desktop (keyboard hooks)")
+class KeyboardHookTests(unittest.TestCase):
+    def test_hook_sees_and_swallows_key_then_unhooks(self):
+        import winapi as w
+        VK_F24 = 0x87  # a key nothing uses, so a failing test can't type into another app
+        calls, ready, state = [], threading.Event(), {}
+
+        def run():
+            state["tid"] = w.thread_id()
+            state["h"] = w.install_enter_hook(lambda injected: calls.append(injected) or True, vk=VK_F24)
+            ready.set()
+            w.message_loop(lambda hid: None, lambda on: w.uninstall_hook(state["h"]))
+        t = threading.Thread(target=run, daemon=True)
+        t.start()
+        ready.wait(3)
+        self.assertTrue(state.get("h"), "SetWindowsHookExW failed")
+        w.tap(VK_F24)
+        deadline = __import__("time").time() + 2
+        while not calls and __import__("time").time() < deadline:
+            __import__("time").sleep(0.02)
+        self.assertEqual(calls, [True])  # seen once (key-down), flagged as injected
+        w.post_app_message(state["tid"], 0)  # unhook on the hook thread
+        __import__("time").sleep(0.2)
+        w.tap(VK_F24)
+        __import__("time").sleep(0.3)
+        self.assertEqual(calls, [True], "still hooked after uninstall")
+        w.quit_loop(state["tid"])
+        t.join(2)
+
+
 if __name__ == "__main__":
     unittest.main()

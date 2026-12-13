@@ -31,7 +31,7 @@ jobs:
 
       - name: Run tests first
         run: |
-          cd extension; node --test tests/core.test.mjs; cd ..
+          cd extension; node --test tests/core.test.mjs; node tests/enter_mode.e2e.mjs; cd ..
           python tools/check_parity.py
           python -m unittest discover -s desktop/tests
 

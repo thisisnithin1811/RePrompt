@@ -45,12 +45,12 @@
   const GENERIC = { input: ['textarea', '[contenteditable="true"][role="textbox"]', '[contenteditable="true"]'], send: [], messages: null, model: [] };
   const adapter = ADAPTERS.find((a) => a.host.test(location.hostname)) || GENERIC;
 
-  let settings = { enabled: true, showButton: true, autoSend: true, disabledSites: [] };
+  let settings = { enabled: true, showButton: true, autoSend: true, enterToEnhance: false, disabledSites: [] };
   const undo = new WeakMap(); // element -> original text
   let busy = false;
   let activeInput = null;
 
-  chrome.storage.local.get(['enabled', 'showButton', 'autoSend', 'disabledSites']).then((s) => {
+  chrome.storage.local.get(['enabled', 'showButton', 'autoSend', 'enterToEnhance', 'disabledSites']).then((s) => {
     settings = { ...settings, ...s };
     refreshButton();
   });
@@ -58,6 +58,8 @@
     for (const [k, v] of Object.entries(changes)) if (k in settings) settings[k] = v.newValue;
     refreshButton();
   });
+  // Key names as printed on the keyboard: Ctrl+Option on a Mac, Ctrl+Alt elsewhere.
+  const MOD = /mac/i.test(navigator.userAgentData?.platform || navigator.platform || '') ? 'Ctrl+Option' : 'Ctrl+Alt';
   const siteEnabled = () => settings.enabled !== false && !(settings.disabledSites || []).includes(location.hostname);
 
   // ---------- DOM helpers ----------
@@ -81,6 +83,11 @@
     const focused = editableRoot(document.activeElement);
     if (focused && isEditable(focused) && visible(focused)) return focused;
     if (activeInput && activeInput.isConnected && visible(activeInput)) return activeInput;
+    return mainInput();
+  }
+
+  // The site's main chat box (not, say, the box for editing an earlier message).
+  function mainInput() {
     for (const sel of [...adapter.input, ...GENERIC.input]) {
       const els = [...document.querySelectorAll(sel)].filter(visible);
       if (els.length) return els.sort((a, b) => area(b) - area(a))[0];
@@ -211,7 +218,7 @@
     const input = findInput();
     if (!input) return toast('RePrompt: click into the chat box first', 'warn');
     const original = getText(input).trim();
-    if (!original) return toast('Type a prompt first, then press Ctrl+Alt+Enter', 'warn');
+    if (!original) return toast(`Type a prompt first, then press ${MOD}+Enter`, 'warn');
 
     busy = true;
     input.classList.add('reprompt-busy');
@@ -234,7 +241,7 @@
       else if (source === 'local')
         toast(error === 'NO_KEY' ? 'Offline boost applied. Add a free API key in RePrompt settings for AI rewriting.' : `AI unavailable (${error}); offline boost applied`, 'warn', 4000);
       else if (switchedTo) toast(`✨ Enhanced. ${switchedTo.from} was retired by the provider, so RePrompt switched to ${switchedTo.to}`, 'ok', 5000);
-      else toast(`✨ Enhanced in ${(latencyMs / 1000).toFixed(1)}s · Ctrl+Alt+Z to undo`, 'ok');
+      else toast(`✨ Enhanced in ${(latencyMs / 1000).toFixed(1)}s · ${MOD}+Z to undo`, 'ok');
       if (send) await submit(input);
     } catch (e) {
       toast(`RePrompt error: ${e.message}`, 'error', 5000);
@@ -253,10 +260,30 @@
     toast('Original prompt restored', 'info');
   }
 
+  // ---------- Enter mode (optional setting): plain Enter in the chat box enhances and sends ----------
+  // Shift+Enter still adds a new line. Synthetic Enters (including RePrompt's own send fallback),
+  // IME composition, open suggestion menus and an empty box are left to the site.
+  const menuOpen = () => [...document.querySelectorAll('[role="listbox"]')].some((l) => visible(l) && l.querySelector('[role="option"]'));
+  function enterMode(e) {
+    if (!settings.enterToEnhance || e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return false;
+    if (!e.isTrusted || e.isComposing || e.keyCode === 229) return false;
+    const input = editableRoot(e.target);
+    if (!input || input !== mainInput()) return false;
+    if (busy) return true; // already enhancing: swallow, so the unenhanced prompt isn't sent too
+    if (!getText(input).trim() || menuOpen()) return false;
+    run({ send: true });
+    return true;
+  }
+
   // ---------- Hotkeys (layout independent via e.code) ----------
   window.addEventListener(
     'keydown',
     (e) => {
+      if (siteEnabled() && enterMode(e)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
       if (!e.ctrlKey || !e.altKey || !siteEnabled()) return;
       // e.code is layout independent; keyCode is the fallback when a tool injects keys without a scan code (code === '')
       const code = e.code && e.code !== 'Unidentified' ? e.code : { 13: 'Enter', 69: 'KeyE', 90: 'KeyZ' }[e.keyCode];
@@ -274,7 +301,7 @@
   const btn = document.createElement('button');
   btn.className = 'reprompt-btn';
   btn.type = 'button';
-  btn.title = 'RePrompt: enhance prompt (Ctrl+Alt+E)\nShift+click or Ctrl+Alt+Enter: enhance + send\nCtrl+Alt+Z: undo';
+  btn.title = `RePrompt: enhance prompt (${MOD}+E)\nShift+click or ${MOD}+Enter: enhance + send\n${MOD}+Z: undo`;
   btn.innerHTML = '<span class="reprompt-spark">✦</span><span class="reprompt-label">Enhance</span>';
   btn.addEventListener('mousedown', (e) => e.preventDefault()); // keep focus in the editor
   btn.addEventListener('click', (e) => run({ send: e.shiftKey }));

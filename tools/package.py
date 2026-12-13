@@ -59,6 +59,7 @@ def make_tar(name, entries, executable=()):
     return path
 
 
+LICENSE = ROOT / "LICENSE"  # the license terms must travel with every copy
 LINUX_APP = ("engine.py", "linuxapi.py", "reprompt_linux.py", "settings_ui.py", "reprompt.png")
 
 
@@ -66,26 +67,27 @@ def main():
     print(f"RePrompt {VERSION} -> {OUT}")
     ext = ROOT / "extension"
     make_zip("RePrompt-Extension.zip",
-             [(p, f"RePrompt-Extension/{p.relative_to(ext).as_posix()}") for p in files(ext, skip_names={"package.json"})])
+             [(p, f"RePrompt-Extension/{p.relative_to(ext).as_posix()}") for p in files(ext, skip_names={"package.json"})]
+             + [(LICENSE, "RePrompt-Extension/LICENSE")])
 
     exe = ROOT / "dist/RePrompt.exe"
     guide = ROOT / "docs/RePrompt-Guide.html"
     if exe.exists():
-        make_zip("RePrompt-Desktop-Windows.zip", [(exe, "RePrompt/RePrompt.exe"), (guide, "RePrompt/RePrompt-Guide.html")])
+        make_zip("RePrompt-Desktop-Windows.zip", [(exe, "RePrompt/RePrompt.exe"), (guide, "RePrompt/RePrompt-Guide.html"), (LICENSE, "RePrompt/LICENSE")])
     else:
         print("  (skipped exe zip: build dist/RePrompt.exe with PyInstaller first)")
 
     py = [(p, f"RePrompt-Desktop/{p.relative_to(ROOT).as_posix()}") for p in files(ROOT / "desktop")]
     py += [(ROOT / f"research/{n}", f"RePrompt-Desktop/research/{n}") for n in ("reprompt_core.py", "llm.py")]
     py += [(p, f"RePrompt-Desktop/{p.relative_to(ROOT).as_posix()}") for p in files(ROOT / "extension/prompts")]
-    py += [(guide, "RePrompt-Desktop/RePrompt-Guide.html")]
+    py += [(guide, "RePrompt-Desktop/RePrompt-Guide.html"), (LICENSE, "RePrompt-Desktop/LICENSE")]
     make_zip("RePrompt-Desktop-Python.zip", py)
 
     lx = [(ROOT / "desktop/linux/install.sh", "RePrompt-Linux/install.sh")]
     lx += [(ROOT / f"desktop/{n}", f"RePrompt-Linux/desktop/{n}") for n in LINUX_APP]
     lx += [(ROOT / f"research/{n}", f"RePrompt-Linux/research/{n}") for n in ("reprompt_core.py", "llm.py")]
     lx += [(p, f"RePrompt-Linux/{p.relative_to(ROOT).as_posix()}") for p in files(ROOT / "extension/prompts")]
-    lx += [(ROOT / "desktop/linux/README.txt", "RePrompt-Linux/README.txt")]
+    lx += [(ROOT / "desktop/linux/README.txt", "RePrompt-Linux/README.txt"), (LICENSE, "RePrompt-Linux/LICENSE")]
     make_tar("RePrompt-Linux.tar.gz", lx, executable={"RePrompt-Linux/install.sh", "RePrompt-Linux/desktop/reprompt_linux.py"})
 
     src = [(p, f"RePrompt/{p.relative_to(ROOT).as_posix()}") for p in files(ROOT, skip_dirs={"node_modules", "__pycache__", ".git", "results", "release", "dist", "build"})]
