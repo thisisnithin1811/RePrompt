@@ -192,4 +192,22 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   loadAssets();
   if (reason === 'install') chrome.runtime.openOptionsPage();
+  if (reason === 'install' || reason === 'update') injectIntoOpenTabs();
 });
+
+/**
+ * Chrome doesn't add content scripts to tabs that were already open when the extension was installed,
+ * updated or reloaded, and the copy already running in such a tab is cut off ("Extension context
+ * invalidated"). Inject a fresh copy into open chat tabs, so they work without a page reload.
+ */
+async function injectIntoOpenTabs() {
+  for (const cs of chrome.runtime.getManifest().content_scripts || []) {
+    const tabs = await chrome.tabs.query({ url: cs.matches }).catch(() => []);
+    for (const tab of tabs) {
+      if (tab.discarded || !tab.id) continue;
+      const target = { tabId: tab.id };
+      await chrome.scripting.insertCSS({ target, files: cs.css || [] }).catch(() => {});
+      await chrome.scripting.executeScript({ target, files: cs.js }).catch(() => {});
+    }
+  }
+}

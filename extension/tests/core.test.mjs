@@ -156,3 +156,9 @@ test('a rejected optional parameter falls back to a plain request', async () => 
   assert.equal(bodies.length, 2);
   assert.ok(!('reasoning_effort' in bodies[1]));
 });
+
+test('every chat site is also a host permission (needed to re-inject into open tabs after an update)', () => {
+  const m = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'manifest.json'), 'utf8'));
+  assert.ok(m.permissions.includes('scripting'));
+  for (const cs of m.content_scripts) for (const u of cs.matches) assert.ok(m.host_permissions.includes(u), `${u} missing from host_permissions`);
+});

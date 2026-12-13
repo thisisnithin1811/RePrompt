@@ -22,7 +22,9 @@ jobs:
 
       - name: Extension in a real browser (Enter mode, hotkeys)
         working-directory: extension
-        run: node tests/enter_mode.e2e.mjs
+        run: |
+          node tests/enter_mode.e2e.mjs
+          node tests/real_extension.e2e.mjs
 
       - name: JS / Python prompt parity
         run: python tools/check_parity.py

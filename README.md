@@ -240,6 +240,7 @@ Enter mode is **off by default**.
 | "Offline boost applied" | No key is set, or the provider was unreachable. Open settings and click **Test connection**. |
 | "Model … does not exist" | The provider retired the model. Click **Test connection** and RePrompt switches to a current model automatically. |
 | Nothing happens in the browser | Reload the chat page once after installing or updating the extension, and click into the chat box before pressing the keys. |
+| "RePrompt error: Extension context invalidated" | RePrompt was updated while the chat tab was open. Press **F5** to reload the tab. From v1.2.1 on, updates reload RePrompt into open chat tabs automatically. |
 | Enter mode does nothing | Make sure the switch is on in the ✦ popup, and that you're in the site's **main** chat box. In the Windows app, Enter mode works only in the Claude and ChatGPT desktop apps. |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd> types special characters | Your keyboard layout uses it as AltGr. Use the ✦ button or Enter mode instead. |
 | Mac: <kbd>Control</kbd>+<kbd>Option</kbd> keys do nothing | Use **Control** (⌃), not Command (⌘). If VoiceOver is on, it uses Control+Option itself; use the ✦ button or Enter mode instead. |

@@ -38,7 +38,7 @@ const STUB = `
   const listeners = [];
   window.chrome = {
     storage: { local: { get: async () => ({ ...window.__store }) }, onChanged: { addListener: (f) => listeners.push(f) } },
-    runtime: { sendMessage: async (m) => { __calls.push(m.payload.prompt); await new Promise(r => setTimeout(r, 150));
+    runtime: { id: 'test-extension', sendMessage: async (m) => { __calls.push(m.payload.prompt); await new Promise(r => setTimeout(r, 150));
       return { ok: true, data: { enhanced: 'ENHANCED(' + m.payload.prompt + ')', latencyMs: 150, source: 'ai' } }; } },
   };
   window.__set = (k, v) => { window.__store[k] = v; listeners.forEach(f => f({ [k]: { newValue: v } })); };

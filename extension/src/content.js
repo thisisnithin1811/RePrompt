@@ -1,7 +1,19 @@
 // RePrompt content script: hotkeys, floating button, reading/writing chat inputs, auto-send.
 (() => {
-  if (window.__reprompt) return;
-  window.__reprompt = true;
+  // When the extension is updated or reloaded, a copy already running in an open tab loses its connection
+  // to the extension ("Extension context invalidated"). The background script then injects a fresh copy;
+  // the old one must step aside instead of grabbing keys it can no longer act on.
+  const alive = () => {
+    try {
+      return !!chrome.runtime?.id;
+    } catch {
+      return false;
+    }
+  };
+  if (window.__repromptAlive?.()) return; // a working copy is already running in this page
+  window.__repromptAlive = alive;
+  document.dispatchEvent(new CustomEvent('reprompt:takeover')); // tells a stale copy (if any) to remove itself
+  const RELOAD_MSG = 'RePrompt was updated. Reload this page (F5) to keep using it.';
 
   // ---------- Site adapters (selectors are tried in order; generic fallbacks always apply) ----------
   const ADAPTERS = [
@@ -244,7 +256,8 @@
       else toast(`✨ Enhanced in ${(latencyMs / 1000).toFixed(1)}s · ${MOD}+Z to undo`, 'ok');
       if (send) await submit(input);
     } catch (e) {
-      toast(`RePrompt error: ${e.message}`, 'error', 5000);
+      if (!alive() || /context invalidated/i.test(e.message)) toast(RELOAD_MSG, 'warn', 6000);
+      else toast(`RePrompt error: ${e.message}`, 'error', 5000);
     } finally {
       busy = false;
       input.classList.remove('reprompt-busy');
@@ -276,26 +289,35 @@
   }
 
   // ---------- Hotkeys (layout independent via e.code) ----------
-  window.addEventListener(
-    'keydown',
-    (e) => {
-      if (siteEnabled() && enterMode(e)) {
+  const HOTKEY_CODES = { 13: 'Enter', 69: 'KeyE', 90: 'KeyZ' };
+  function onKeyDown(e) {
+    if (!alive()) {
+      // stale copy: plain keys (Enter included) go to the site as usual; RePrompt's own shortcuts explain what to do
+      btn.style.display = 'none';
+      const code = e.code && e.code !== 'Unidentified' ? e.code : HOTKEY_CODES[e.keyCode];
+      if (e.ctrlKey && e.altKey && ['Enter', 'NumpadEnter', 'KeyE', 'KeyZ'].includes(code)) {
         e.preventDefault();
         e.stopImmediatePropagation();
-        return;
+        toast(RELOAD_MSG, 'warn', 6000);
       }
-      if (!e.ctrlKey || !e.altKey || !siteEnabled()) return;
-      // e.code is layout independent; keyCode is the fallback when a tool injects keys without a scan code (code === '')
-      const code = e.code && e.code !== 'Unidentified' ? e.code : { 13: 'Enter', 69: 'KeyE', 90: 'KeyZ' }[e.keyCode];
-      const action = { Enter: () => run({ send: settings.autoSend !== false }), NumpadEnter: () => run({ send: settings.autoSend !== false }),
-        KeyE: () => run({ send: false }), KeyZ: revert }[code];
-      if (!action) return;
+      return;
+    }
+    if (siteEnabled() && enterMode(e)) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      action();
-    },
-    true,
-  );
+      return;
+    }
+    if (!e.ctrlKey || !e.altKey || !siteEnabled()) return;
+    // e.code is layout independent; keyCode is the fallback when a tool injects keys without a scan code (code === '')
+    const code = e.code && e.code !== 'Unidentified' ? e.code : HOTKEY_CODES[e.keyCode];
+    const action = { Enter: () => run({ send: settings.autoSend !== false }), NumpadEnter: () => run({ send: settings.autoSend !== false }),
+      KeyE: () => run({ send: false }), KeyZ: revert }[code];
+    if (!action) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    action();
+  }
+  window.addEventListener('keydown', onKeyDown, true);
 
   // ---------- Floating button ----------
   const btn = document.createElement('button');
@@ -308,7 +330,7 @@
   document.documentElement.appendChild(btn);
 
   function placeButton() {
-    if (!activeInput || !activeInput.isConnected || !visible(activeInput) || !settings.showButton || !siteEnabled()) {
+    if (!alive() || !activeInput || !activeInput.isConnected || !visible(activeInput) || !settings.showButton || !siteEnabled()) {
       btn.style.display = 'none';
       return;
     }
@@ -323,21 +345,18 @@
     requestAnimationFrame(placeButton);
   }
 
-  document.addEventListener(
-    'focusin',
-    (e) => {
-      const root = editableRoot(e.target);
-      if (root && isEditable(root) && root !== btn) {
-        activeInput = root;
-        refreshButton();
-      }
-    },
-    true,
-  );
+  function onFocusIn(e) {
+    const root = editableRoot(e.target);
+    if (root && isEditable(root) && root !== btn) {
+      activeInput = root;
+      refreshButton();
+    }
+  }
+  document.addEventListener('focusin', onFocusIn, true);
   document.addEventListener('input', refreshButton, true);
   window.addEventListener('resize', refreshButton);
   window.addEventListener('scroll', refreshButton, true);
-  setInterval(() => {
+  const timer = setInterval(() => {
     if (!activeInput || !activeInput.isConnected) activeInput = findInput();
     placeButton();
   }, 800);
@@ -354,4 +373,19 @@
     clearTimeout(toastTimer);
     if (ms) toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
   }
+
+  // A fresh copy was injected after an update: if this copy is the stale one, remove it completely.
+  document.addEventListener('reprompt:takeover', function retire() {
+    if (alive()) return;
+    document.removeEventListener('reprompt:takeover', retire);
+    window.removeEventListener('keydown', onKeyDown, true);
+    document.removeEventListener('focusin', onFocusIn, true);
+    document.removeEventListener('input', refreshButton, true);
+    window.removeEventListener('resize', refreshButton);
+    window.removeEventListener('scroll', refreshButton, true);
+    clearInterval(timer);
+    clearTimeout(toastTimer);
+    btn.remove();
+    toastEl.remove();
+  });
 })();
