@@ -44,5 +44,4 @@ Settings, learned memory and history are stored in ~/.config/reprompt. There is 
 your prompt goes straight from your PC to the AI provider you chose, only when you press the hotkey.
 
 LICENSE
-  Free for personal and non-commercial use under the PolyForm Noncommercial License 1.0.0 (see LICENSE).
-  Commercial use needs a license from the author: https://github.com/thisisnithin1811
+  Free and open source under the MIT License (see LICENSE).

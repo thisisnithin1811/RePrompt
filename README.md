@@ -6,7 +6,7 @@ Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Enter</kbd> (or turn on <b>Enter mode<
 <p align="center">
 <a href="https://github.com/thisisnithin1811/RePrompt/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/thisisnithin1811/RePrompt?label=download"></a>
 <a href="https://github.com/thisisnithin1811/RePrompt/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/thisisnithin1811/RePrompt/actions/workflows/test.yml/badge.svg"></a>
-<a href="LICENSE"><img alt="License: PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue"></a>
+<a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
 </p>
 
 | You type | RePrompt sends (illustrative) |
@@ -253,7 +253,7 @@ Enter mode is **off by default**.
 
 ## FAQ
 
-**Is it free?** RePrompt is free for personal and other non-commercial use (see [License](#license)). With Groq's or Gemini's free tier, the AI calls are free too.
+**Is it free?** Yes. RePrompt is free and open source under the [MIT License](#license). With Groq's or Gemini's free tier, the AI calls are free too.
 
 **Does it work with my ChatGPT Plus / Claude Pro subscription?** It works *alongside* it. The chat itself still uses your subscription; RePrompt only needs a separate (free) API key for the quick rewrite.
 
@@ -263,7 +263,7 @@ Enter mode is **off by default**.
 
 **Can I see what it changed?** Use <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd> (enhance only) to read the result before sending, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Z</kbd> to undo, or the Playground on the settings page. The settings page also lists your recent enhancements.
 
-**Can I use it at work?** Using RePrompt for your company's work is commercial use, which needs a commercial license. See [License](#license).
+**Can I use it at work?** Yes. The MIT License allows personal and commercial use. See [License](#license).
 
 ---
 
@@ -306,7 +306,7 @@ If a chat site changes its HTML and stops working, update its selectors in the `
 
 **Releasing:** bump `version` in `extension/manifest.json`, push, then publish a GitHub Release (for example `v1.2.0`). The [release workflow](.github/workflows/release.yml) runs the tests, builds `RePrompt.exe`, the zips and the Linux tarball on a clean Windows machine, and attaches them to the release.
 
-**Contributing:** contributions are welcome. By opening a pull request you agree that your contribution may be distributed under this project's license and under any commercial license the author offers.
+**Contributing:** contributions are welcome. By opening a pull request you agree that your contribution is released under the MIT License.
 
 ## Research
 
@@ -318,21 +318,12 @@ Native macOS app (Claude desktop, VS Code) · Chrome Web Store listing · code-s
 
 ## License
 
-Copyright © 2026 Vadla Nithin Narasimha. RePrompt is **source-available** under the **[PolyForm Noncommercial License 1.0.0](LICENSE)**.
+Copyright © 2026 Vadla Nithin Narasimha. RePrompt is **open source** under the **[MIT License](LICENSE)**.
 
-In plain words (the [LICENSE](LICENSE) file is what legally applies):
-
-| ✅ You may | ❌ You may not, without a commercial license from the author |
-|---|---|
-| Install and use RePrompt for personal, hobby, study or research purposes | Sell RePrompt, or a modified version of it |
-| Use it at a school, university, charity, public research organization or government institution | Include it, or code taken from it, in a paid product, app, extension, service or marketplace listing |
-| Read the code, change it for yourself, and share it non-commercially, as long as you include the license and the `Required Notice` line | Use it for work done for a company |
-| | Remove the copyright notice or the license |
-
-**Commercial license:** to use RePrompt commercially (in a company, a product or a paid service), contact the author through [github.com/thisisnithin1811](https://github.com/thisisnithin1811).
+You may use, copy, change and share it, for personal or commercial purposes, as long as you keep the copyright notice and the license text. It comes with no warranty.
 
 **Name and logo:** the license covers the code only. It gives no right to use the RePrompt name or logo for another product.
 
-**Earlier versions:** code published before version **1.2.0** (including the v1.0.0 release) was under the MIT License, and copies obtained under MIT keep those terms. Version **1.2.0** and everything after it is under PolyForm Noncommercial 1.0.0.
+**Earlier versions:** v1.2.0 and v1.2.1 were released under the PolyForm Noncommercial License 1.0.0. From v1.2.2 on, RePrompt is under the MIT License again, as v1.0.0 was.
 
 RePrompt is an independent project. It is not affiliated with, endorsed by or sponsored by OpenAI, Anthropic, Google, Microsoft or any other company named here. ChatGPT, Claude, Gemini and the other product names are trademarks of their owners, used only to describe what RePrompt works with.

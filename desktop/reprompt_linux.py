@@ -31,7 +31,7 @@ sys.path.insert(0, str(HERE))
 import engine  # noqa: E402
 import linuxapi as x  # noqa: E402
 
-VERSION = "1.2.1"
+VERSION = "1.2.2"
 STATE_PATH = engine.APP_DIR / "state.json"
 DATA_DIR = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "reprompt"
 BIN_PATH = Path.home() / ".local/bin/reprompt"
